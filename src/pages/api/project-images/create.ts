@@ -13,6 +13,7 @@ export const POST: APIRoute = async ({ request }) => {
     width,
     height,
     sort_order,
+    grid_columns,
   } = body;
 
   if (!project_id || !image_url) {
@@ -38,6 +39,7 @@ export const POST: APIRoute = async ({ request }) => {
       width: width ?? null,
       height: height ?? null,
       sort_order: sort_order ?? 0,
+      grid_columns: grid_columns ?? 1,
     })
     .select()
     .single();

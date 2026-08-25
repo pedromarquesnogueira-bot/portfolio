@@ -72,6 +72,7 @@ export type Database = {
           height: number | null
           id: string
           image_url: string
+          grid_columns: number
           project_id: string
           sort_order: number | null
           width: number | null
@@ -82,6 +83,7 @@ export type Database = {
           height?: number | null
           id?: string
           image_url: string
+          grid_columns?: number
           project_id: string
           sort_order?: number | null
           width?: number | null
@@ -92,6 +94,7 @@ export type Database = {
           height?: number | null
           id?: string
           image_url?: string
+          grid_columns?: number
           project_id?: string
           sort_order?: number | null
           width?: number | null
