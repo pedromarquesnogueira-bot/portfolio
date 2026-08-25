@@ -70,9 +70,23 @@ async function getProjectTitles() {
 }
 
 function projectIdentifierFromPath(path: string) {
-  const match = path.match(/^\/(?:en\/)?project\/([^/?#]+)/i);
+  const match = path.match(/^\/(?:projeto|en\/project)\/([^/?#]+)/i);
   return match ? decodeURIComponent(match[1]) : "";
 }
+
+const channelNames: Record<string, string> = {
+  Direct: "Acesso direto",
+  Referral: "Links de outros sites",
+  "Organic Search": "Busca orgânica",
+  "Organic Social": "Redes sociais",
+  "Paid Search": "Busca paga",
+  "Paid Social": "Redes sociais pagas",
+  Email: "E-mail",
+  Display: "Mídia display",
+  Affiliates: "Afiliados",
+  Unassigned: "Origem não identificada",
+  "(not set)": "Origem não identificada",
+};
 
 export const GET: APIRoute = async ({ request }) => {
   if (!(await isCMSUser(request))) return json({ error: "Não autorizado." }, 401);
@@ -97,13 +111,14 @@ export const GET: APIRoute = async ({ request }) => {
     const value = (report: any, index = 0) => Number(rows(report)[0]?.metricValues?.[index]?.value ?? 0);
 
     const projectTitlesRequest = getProjectTitles();
-    const [realtime, today, total, audience, scroll, channels, projectViews, clicks] = await Promise.all([
+    const [realtime, today, total, audience, scroll, channels, projectEvents, projectPageViews, clicks] = await Promise.all([
       call("runRealtimeReport", { metrics: [{ name: "activeUsers" }] }),
       call("runReport", { dateRanges: [{ startDate: "today", endDate: "today" }], metrics: [{ name: "totalUsers" }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], metrics: [{ name: "totalUsers" }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "newVsReturning" }], metrics: [{ name: "totalUsers" }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "eventName" }], metrics: [{ name: "eventCount" }], dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { value: "scroll" } } } }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "sessionDefaultChannelGroup" }], metrics: [{ name: "sessions" }], limit: 6, orderBys: [{ metric: { metricName: "sessions" }, desc: true }] }),
+      call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "pagePath" }], metrics: [{ name: "eventCount" }], dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { value: "view_project", matchType: "EXACT" } } }, limit: 100, orderBys: [{ metric: { metricName: "eventCount" }, desc: true }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "pagePath" }], metrics: [{ name: "screenPageViews" }], dimensionFilter: { orGroup: { expressions: [{ filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/projeto/" } } }, { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/en/project/" } } }] } }, limit: 100, orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "eventName" }], metrics: [{ name: "eventCount" }], dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { value: "portfolio_click" } } } }),
     ]);
@@ -112,15 +127,21 @@ export const GET: APIRoute = async ({ request }) => {
     const audienceValue = (label: string) => Number(audienceRows.find((row: any) => row.dimensionValues?.[0]?.value === label)?.metricValues?.[0]?.value ?? 0);
     const projectTitles = await projectTitlesRequest;
     const groupedProjectViews = new Map<string, { title: string; views: number }>();
-    for (const row of rows(projectViews)) {
-      const identifier = projectIdentifierFromPath(row.dimensionValues?.[0]?.value ?? "");
-      if (!identifier) continue;
-      const project = groupedProjectViews.get(identifier);
-      groupedProjectViews.set(identifier, {
-        title: projectTitles.get(identifier) ?? "Projeto sem título",
-        views: (project?.views ?? 0) + Number(row.metricValues?.[0]?.value ?? 0),
-      });
-    }
+    const groupProjectRows = (reportRows: any[]) => {
+      for (const row of reportRows) {
+        const identifier = projectIdentifierFromPath(row.dimensionValues?.[0]?.value ?? "");
+        if (!identifier) continue;
+        const project = groupedProjectViews.get(identifier);
+        groupedProjectViews.set(identifier, {
+          title: projectTitles.get(identifier) ?? "Projeto sem título",
+          views: (project?.views ?? 0) + Number(row.metricValues?.[0]?.value ?? 0),
+        });
+      }
+    };
+    // A abertura acontece em um modal. O evento view_project é a fonte mais
+    // confiável; page_view permanece como fallback para o histórico anterior.
+    groupProjectRows(rows(projectEvents));
+    if (!groupedProjectViews.size) groupProjectRows(rows(projectPageViews));
     return json({
       configured: true,
       updatedAt: new Date().toISOString(),
@@ -131,7 +152,10 @@ export const GET: APIRoute = async ({ request }) => {
       returningUsers: audienceValue("returning"),
       scrollEvents: value(scroll),
       clickEvents: value(clicks),
-      channels: rows(channels).map((row: any) => ({ name: row.dimensionValues?.[0]?.value ?? "Não definido", value: Number(row.metricValues?.[0]?.value ?? 0) })),
+      channels: rows(channels).map((row: any) => {
+        const rawName = row.dimensionValues?.[0]?.value ?? "(not set)";
+        return { name: channelNames[rawName] ?? rawName, value: Number(row.metricValues?.[0]?.value ?? 0) };
+      }),
       projects: [...groupedProjectViews.values()].sort((first, second) => second.views - first.views).slice(0, 10),
     });
   } catch (error) {
