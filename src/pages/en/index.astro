@@ -96,6 +96,11 @@ const projectData = (projects ?? []).map((project) => {
 </style>
 
 <style is:global>
+  main .works { padding-top:calc(62px + 24px) !important; }
+  @media(max-width:700px) { main .works { padding-top:calc(48px + 24px) !important; } }
+</style>
+
+<style is:global>
   /* Search: expand the control and improve icon contrast. */
   main .filters label { padding:4px 25px 4px 9px !important; }
   main .filters label span { color:#2a2a2a !important; font-size:20px; font-weight:800; line-height:1; opacity:1; }
