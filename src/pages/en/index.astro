@@ -28,8 +28,9 @@ const projectData = (projects ?? []).map((project) => {
   <header id="menu"><a class="brand" href="#trabalhos">PEDRO<span>.MRKZ</span></a><nav><a href="#trabalhos">Work</a><a href="#sobre">About me</a><a href="#experiencia">Experience</a><a href="#contato">Contact</a></nav><div class="language-switch" aria-label="Language"><a href="/">PT</a><span aria-current="page">EN</span></div><button id="menu-toggle" aria-label="Open menu"><span></span><span></span><span></span></button></header>
   <main id="home">
     <section id="trabalhos" class="works"><div class="filters">{fixedFilters.map(([filter, label], index) => <button class:list={{ active: index === 0 }} data-filter={filter}>{label}</button>)}<label><input id="search" placeholder="What are you looking for?" /><span>⌕</span></label></div><div id="gallery" class="gallery"></div></section>
+    <section id="sobre" class="about-heading"><h2>ABOUT ME <i>↙</i></h2></section>
     <section class="areas" aria-label="Areas of expertise">{areas.map(([number, title, detail]) => <button class="area-card"><span>{number}<i>↙</i></span><strong>{title}</strong><em>{detail.split("|").map((line) => <Fragment>{line}<br /></Fragment>)}</em></button>)}</section>
-    <section id="sobre" class="about"><div><h2>ABOUT ME <i>↙</i></h2>{aboutParagraphs.map((paragraph) => <p>{paragraph}</p>)}</div><div class="about-portrait"><img src="/images/bg-aboutme.png" alt="Portrait of Pedro Marques" /></div></section>
+    <section class="about"><div>{aboutParagraphs.map((paragraph) => <p>{paragraph}</p>)}</div><div class="about-portrait"><img src="/images/bg-aboutme.png" alt="Portrait of Pedro Marques" /></div></section>
     <section id="experiencia" class="experience"><h2>EXPERIENCE <i>↙</i></h2><div class="experience-list">{(experiences ?? []).map((item) => <article><small class="experience-period">{item.current_job ? `${formatExperienceMonth(item.start_date)} - Present` : `${formatExperienceMonth(item.start_date)} - ${formatExperienceMonth(item.end_date)}`}</small><div class="experience-content"><strong>{item.company}</strong><b>{item.position_en || item.position}</b><p>{item.description_en || item.description}</p></div></article>)}</div></section>
   </main>
   <footer id="contato"><h2>CONTACT <i>↙</i></h2><div>{settings?.whatsapp && <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`} target="_blank"><img src="/images/contact/whatsapp.png" alt="">{settings.whatsapp}</a>}{settings?.email && <a href={`mailto:${settings.email}`}><img src="/images/contact/email.png" alt="">{settings.email}</a>}{settings?.linkedin && <a href={settings.linkedin} target="_blank"><img src="/images/contact/linkedin.png" alt="">LinkedIn</a>}{settings?.behance && <a href={settings.behance} target="_blank"><img src="/images/contact/behance.png" alt="">Behance</a>}</div><small>Pedro Marques · Art Director · © 2026</small></footer>
@@ -212,7 +213,7 @@ const projectData = (projects ?? []).map((project) => {
 <style is:global>
   @media(min-width:701px) {
     #menu { padding-inline:60px !important; }
-    main .areas, main .works, main .experience { padding-inline:60px !important; }
+    main .areas, main .works, main .experience, main .about-heading { padding-inline:60px !important; }
     main .about { padding-inline:60px !important; }
     body footer { padding-inline:60px !important; }
   }
@@ -225,6 +226,11 @@ const projectData = (projects ?? []).map((project) => {
     main .about > .about-portrait { min-height:690px; }
     main .about > .about-portrait > img { width:100%; height:100%; object-fit:cover !important; object-position:right center !important; transform:none !important; }
   }
+</style>
+<style is:global>
+  main .about-heading { padding:55px 2.2vw 0; }
+  main .about-heading h2 { margin:0; }
+  @media(max-width:700px) { main .about-heading { padding:35px 14px 0; } }
 </style>
 <style is:global>
   /* Mantém a seta dos títulos na mesma linha de base das letras, como nos cards. */
