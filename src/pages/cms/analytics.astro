@@ -1,5 +1,6 @@
 ---
 import CMSLayout from "@layouts/CMSLayout.astro";
+import AnalyticsCharts from "@components/cms/AnalyticsCharts";
 ---
 
 <CMSLayout>
@@ -23,6 +24,7 @@ import CMSLayout from "@layouts/CMSLayout.astro";
         <article><span>RECORRENTES</span><strong data-returning>—</strong><small>Últimos 30 dias</small></article>
         <article><span>SCROLL PROFUNDO</span><strong data-scroll>—</strong><small>Eventos de rolagem (90%)</small></article>
       </div>
+      <AnalyticsCharts client:load />
       <div class="reports">
         <article><h2>CANAIS DE TRÁFEGO</h2><ul data-channels></ul></article>
         <article><h2>PROJETOS MAIS VISUALIZADOS</h2><ul data-projects></ul></article>
@@ -57,6 +59,9 @@ import CMSLayout from "@layouts/CMSLayout.astro";
     }
     set("[data-active]", data.activeNow); set("[data-today]", data.visitorsToday); set("[data-total]", data.visitors30Days);
     set("[data-clicks]", data.clickEvents); set("[data-new]", data.newUsers); set("[data-returning]", data.returningUsers); set("[data-scroll]", data.scrollEvents);
+    const chartsData = { visitsDaily: data.visitsDaily, projectViewsDaily: data.projectViewsDaily };
+    (window as any).__analyticsData = chartsData;
+    window.dispatchEvent(new CustomEvent("analytics:data", { detail: chartsData }));
     const channelList = document.querySelector("[data-channels]")!;
     channelList.innerHTML = data.channels.map((item: any) => `<li class="metric-row"><span>${item.name}</span><b>${new Intl.NumberFormat("pt-BR").format(item.value)}</b></li>`).join("") || "<li class=\"metric-row\">Sem dados ainda.</li>";
     const projectList = document.querySelector("[data-projects]")!;
@@ -80,6 +85,18 @@ import CMSLayout from "@layouts/CMSLayout.astro";
   .cards strong { display:block; color:#e0ed65; font-size:38px; line-height:1; margin:14px 0 8px; }
   .cards small { color:#c7c4c0; font-size:13px; }
   .reports { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  :global(.charts-grid) { display:grid; grid-template-columns:1fr; gap:16px; margin-top:16px; }
+  :global(.chart-card) { min-width:0; background:#292929; border:1px solid #505050; border-radius:16px; padding:20px; }
+  :global(.chart-heading) { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:18px; }
+  :global(.chart-heading h2) { margin-bottom:8px; }
+  :global(.chart-heading p) { color:#c7c4c0; font-size:14px; }
+  :global(.chart-heading p strong) { color:#e0ed65; font-size:24px; margin-right:4px; }
+  :global(.legend) { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px 18px; color:#c7c4c0; font-size:12px; }
+  :global(.legend span), :global(.chart-tooltip span) { display:flex; align-items:center; gap:7px; }
+  :global(.dot) { width:8px; height:8px; border-radius:50%; background:#8a8a8a; }
+  :global(.dot.current) { background:#e0ed65; }
+  :global(.chart) { width:100%; height:280px; }
+  :global(.chart-tooltip) { display:grid; gap:7px; border:1px solid #5c5c5c; border-radius:10px; background:#1f1f1f; color:#f7f5f2; padding:10px 12px; font-size:12px; box-shadow:0 8px 24px rgba(0,0,0,.3); }
   h2 { margin:0 0 14px; font-size:16px; color:#f7f5f2; }
   :global(.reports ul) { list-style:none; padding:0; margin:0; }
   :global(.reports .metric-row) { display:flex; align-items:baseline; justify-content:space-between; gap:18px; border-top:1px solid #505050; color:#f7f5f2; padding:12px 0; font-size:15px; }
@@ -87,5 +104,5 @@ import CMSLayout from "@layouts/CMSLayout.astro";
   :global(.reports .metric-row b) { flex:0 0 auto; color:#e0ed65; white-space:nowrap; }
   .updated { color:#aaa; font-size:13px; margin-top:14px; }
   @media(max-width:900px) { .cards { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-  @media(max-width:600px) { .heading, .reports { grid-template-columns:1fr; display:grid; } .heading a { width:max-content; } .cards { grid-template-columns:1fr; } }
+  @media(max-width:600px) { .heading, .reports, :global(.chart-heading) { grid-template-columns:1fr; display:grid; } .heading a { width:max-content; } .cards { grid-template-columns:1fr; } :global(.legend) { justify-content:flex-start; } :global(.chart) { height:240px; } }
 </style>

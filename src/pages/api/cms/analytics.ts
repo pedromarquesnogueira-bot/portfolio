@@ -74,6 +74,39 @@ function projectIdentifierFromPath(path: string) {
   return match ? decodeURIComponent(match[1]) : "";
 }
 
+const toGoogleDate = (date: Date) => date.toISOString().slice(0, 10).replaceAll("-", "");
+const toIsoDate = (date: Date) => date.toISOString().slice(0, 10);
+
+type AnalyticsRow = {
+  dimensionValues?: Array<{ value?: string }>;
+  metricValues?: Array<{ value?: string }>;
+};
+
+type AnalyticsReport = { rows?: AnalyticsRow[] };
+
+function dailySeries(currentRows: AnalyticsRow[], previousRows: AnalyticsRow[]) {
+  const valuesByDate = (reportRows: AnalyticsRow[]) => new Map(reportRows.map((row) => [
+    row.dimensionValues?.[0]?.value ?? "",
+    Number(row.metricValues?.[0]?.value ?? 0),
+  ]));
+  const current = valuesByDate(currentRows);
+  const previous = valuesByDate(previousRows);
+  const today = new Date();
+  today.setUTCHours(12, 0, 0, 0);
+  const points = Array.from({ length: 30 }, (_, index) => {
+    const currentDate = new Date(today);
+    currentDate.setUTCDate(today.getUTCDate() - 29 + index);
+    const previousDate = new Date(currentDate);
+    previousDate.setUTCDate(currentDate.getUTCDate() - 30);
+    return {
+      date: toIsoDate(currentDate),
+      current: current.get(toGoogleDate(currentDate)) ?? 0,
+      previous: previous.get(toGoogleDate(previousDate)) ?? 0,
+    };
+  });
+  return { total: points.reduce((sum, point) => sum + point.current, 0), points };
+}
+
 const channelNames: Record<string, string> = {
   Direct: "Acesso direto",
   Referral: "Links de outros sites",
@@ -105,13 +138,27 @@ export const GET: APIRoute = async ({ request }) => {
         body: JSON.stringify(body),
       });
       if (!response.ok) throw new Error("O Google Analytics não respondeu a uma das consultas.");
-      return response.json();
+      return response.json() as Promise<AnalyticsReport>;
     };
-    const rows = (report: any) => report.rows ?? [];
-    const value = (report: any, index = 0) => Number(rows(report)[0]?.metricValues?.[index]?.value ?? 0);
+    const rows = (report: AnalyticsReport) => report.rows ?? [];
+    const value = (report: AnalyticsReport, index = 0) => Number(rows(report)[0]?.metricValues?.[index]?.value ?? 0);
 
     const projectTitlesRequest = getProjectTitles();
-    const [realtime, today, total, audience, scroll, channels, projectEvents, projectPageViews, clicks] = await Promise.all([
+    const dailyVisitsReport = (startDate: string, endDate: string) => call("runReport", {
+      dateRanges: [{ startDate, endDate }], dimensions: [{ name: "date" }], metrics: [{ name: "sessions" }],
+      orderBys: [{ dimension: { dimensionName: "date" } }],
+    });
+    const dailyProjectEventsReport = (startDate: string, endDate: string) => call("runReport", {
+      dateRanges: [{ startDate, endDate }], dimensions: [{ name: "date" }], metrics: [{ name: "eventCount" }],
+      dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { value: "view_project", matchType: "EXACT" } } },
+      orderBys: [{ dimension: { dimensionName: "date" } }],
+    });
+    const dailyProjectPagesReport = (startDate: string, endDate: string) => call("runReport", {
+      dateRanges: [{ startDate, endDate }], dimensions: [{ name: "date" }], metrics: [{ name: "screenPageViews" }],
+      dimensionFilter: { orGroup: { expressions: [{ filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/projeto/" } } }, { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/en/project/" } } }] } },
+      orderBys: [{ dimension: { dimensionName: "date" } }],
+    });
+    const [realtime, today, total, audience, scroll, channels, projectEvents, projectPageViews, clicks, visitsCurrent, visitsPrevious, projectEventsCurrent, projectEventsPrevious, projectPagesCurrent, projectPagesPrevious] = await Promise.all([
       call("runRealtimeReport", { metrics: [{ name: "activeUsers" }] }),
       call("runReport", { dateRanges: [{ startDate: "today", endDate: "today" }], metrics: [{ name: "totalUsers" }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], metrics: [{ name: "totalUsers" }] }),
@@ -121,13 +168,19 @@ export const GET: APIRoute = async ({ request }) => {
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "pagePath" }], metrics: [{ name: "eventCount" }], dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { value: "view_project", matchType: "EXACT" } } }, limit: 100, orderBys: [{ metric: { metricName: "eventCount" }, desc: true }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "pagePath" }], metrics: [{ name: "screenPageViews" }], dimensionFilter: { orGroup: { expressions: [{ filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/projeto/" } } }, { filter: { fieldName: "pagePath", stringFilter: { matchType: "BEGINS_WITH", value: "/en/project/" } } }] } }, limit: 100, orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }] }),
       call("runReport", { dateRanges: [{ startDate: "30daysAgo", endDate: "today" }], dimensions: [{ name: "eventName" }], metrics: [{ name: "eventCount" }], dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { value: "portfolio_click" } } } }),
+      dailyVisitsReport("29daysAgo", "today"),
+      dailyVisitsReport("59daysAgo", "30daysAgo"),
+      dailyProjectEventsReport("29daysAgo", "today"),
+      dailyProjectEventsReport("59daysAgo", "30daysAgo"),
+      dailyProjectPagesReport("29daysAgo", "today"),
+      dailyProjectPagesReport("59daysAgo", "30daysAgo"),
     ]);
 
     const audienceRows = rows(audience);
-    const audienceValue = (label: string) => Number(audienceRows.find((row: any) => row.dimensionValues?.[0]?.value === label)?.metricValues?.[0]?.value ?? 0);
+    const audienceValue = (label: string) => Number(audienceRows.find((row) => row.dimensionValues?.[0]?.value === label)?.metricValues?.[0]?.value ?? 0);
     const projectTitles = await projectTitlesRequest;
     const groupedProjectViews = new Map<string, { title: string; views: number }>();
-    const groupProjectRows = (reportRows: any[]) => {
+    const groupProjectRows = (reportRows: AnalyticsRow[]) => {
       for (const row of reportRows) {
         const identifier = projectIdentifierFromPath(row.dimensionValues?.[0]?.value ?? "");
         if (!identifier) continue;
@@ -142,6 +195,7 @@ export const GET: APIRoute = async ({ request }) => {
     // confiável; page_view permanece como fallback para o histórico anterior.
     groupProjectRows(rows(projectEvents));
     if (!groupedProjectViews.size) groupProjectRows(rows(projectPageViews));
+    const useProjectEvents = rows(projectEventsCurrent).length > 0 || rows(projectEventsPrevious).length > 0;
     return json({
       configured: true,
       updatedAt: new Date().toISOString(),
@@ -152,7 +206,12 @@ export const GET: APIRoute = async ({ request }) => {
       returningUsers: audienceValue("returning"),
       scrollEvents: value(scroll),
       clickEvents: value(clicks),
-      channels: rows(channels).map((row: any) => {
+      visitsDaily: dailySeries(rows(visitsCurrent), rows(visitsPrevious)),
+      projectViewsDaily: dailySeries(
+        rows(useProjectEvents ? projectEventsCurrent : projectPagesCurrent),
+        rows(useProjectEvents ? projectEventsPrevious : projectPagesPrevious),
+      ),
+      channels: rows(channels).map((row) => {
         const rawName = row.dimensionValues?.[0]?.value ?? "(not set)";
         return { name: channelNames[rawName] ?? rawName, value: Number(row.metricValues?.[0]?.value ?? 0) };
       }),
