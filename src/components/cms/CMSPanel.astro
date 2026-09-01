@@ -13,7 +13,9 @@ const { page, mode = "list" } = Astro.props;
 
   type Tag = { id: string; name: string; nameEn: string };
   type Tool = { id: string; name: string; iconUrl: string };
-  type Project = { id: string; title: string; titleEn: string; client: string; description: string; descriptionEn: string; status: "draft" | "published"; createdAt: string; tags: string[]; tools: string[]; media: string[]; mediaColumns: number[]; coverImage: string };
+  type GalleryItem = { id: string; type: "media" | "text"; url: string; columns: number; title: string; description: string };
+  type Project = { id: string; title: string; titleEn: string; client: string; description: string; descriptionEn: string; status: "draft" | "published"; createdAt: string; tags: string[]; tools: string[]; galleryItems: GalleryItem[]; coverImage: string };
+  type GalleryDraftItem = GalleryItem & { file?: File };
   type Experience = { id: string; company: string; role: string; roleEn: string; description: string; descriptionEn: string; start: string; end: string; current: boolean; status: "draft" | "published" };
   type Store = { tags: Tag[]; tools: Tool[]; projects: Project[]; experiences: Experience[]; settings: Record<string, string> };
   const key = "pedro-portfolio-cms-v1";
@@ -94,16 +96,16 @@ const { page, mode = "list" } = Astro.props;
       dbError((await supabase.from("project_images").delete().eq("project_id", id)).error);
       const projectTags = Array.isArray(project.tags) ? project.tags : [];
       const projectTools = Array.isArray(project.tools) ? project.tools : [];
-      const projectMedia = Array.isArray(project.media) ? project.media : [];
+      const galleryItems = Array.isArray(project.galleryItems) ? project.galleryItems : [];
       if (projectTags.length) dbError((await supabase.from("project_tags").insert(projectTags.map(tag_id => ({ project_id: project.id, tag_id })))).error);
       if (projectTools.length) dbError((await supabase.from("project_tools").insert(projectTools.map(tool_id => ({ project_id: project.id, tool_id })))).error);
-      if (projectMedia.length) dbError((await supabase.from("project_images").insert(projectMedia.map((image_url, sort_order) => ({ project_id: project.id, image_url, sort_order, grid_columns: project.mediaColumns?.[sort_order] ?? 1 })))).error);
+      if (galleryItems.length) dbError((await supabase.from("project_images").insert(galleryItems.map((item, sort_order) => ({ project_id: project.id, image_url: item.type === "media" ? item.url : null, item_type: item.type, title: item.type === "text" ? item.title || null : null, description: item.type === "text" ? item.description || null : null, sort_order, grid_columns: item.type === "media" ? item.columns : 1 })))).error);
     }
   }
   async function hydrate() {
     const [tags, tools, projects, projectMedia, experiences, settings, projectTags, projectTools] = await Promise.all([
       supabase.from("tags").select("id,name,name_en").order("name"), supabase.from("tools").select("id,name,icon_url").order("name"),
-      supabase.from("projects").select("id,title,title_en,client,description,description_en,cover_image,published,created_at,sort_order").order("sort_order").order("created_at"), supabase.from("project_images").select("project_id,image_url,grid_columns").order("sort_order"),
+      supabase.from("projects").select("id,title,title_en,client,description,description_en,cover_image,published,created_at,sort_order").order("sort_order").order("created_at"), supabase.from("project_images").select("id,project_id,image_url,item_type,title,description,grid_columns").order("sort_order"),
       supabase.from("experiences").select("id,company,position,position_en,description,description_en,start_date,end_date,current_job,published").order("sort_order"),
       supabase.from("site_settings").select("*").eq("id", true).maybeSingle(), supabase.from("project_tags").select("project_id,tag_id"), supabase.from("project_tools").select("project_id,tool_id"),
     ]);
@@ -118,7 +120,7 @@ const { page, mode = "list" } = Astro.props;
     const site = settings.data ?? {};
     const cached = load();
     const remoteRelations = (projectMedia.data?.length ?? 0) + (projectTags.data?.length ?? 0) + (projectTools.data?.length ?? 0);
-    const cachedRelations = cached.projects.reduce((total, project) => total + (project.media?.length ?? 0) + (project.tags?.length ?? 0) + (project.tools?.length ?? 0), 0);
+    const cachedRelations = cached.projects.reduce((total, project) => total + (project.galleryItems?.length ?? 0) + (project.tags?.length ?? 0) + (project.tools?.length ?? 0), 0);
     // Se uma leitura antiga terminar enquanto um salvamento ainda está inserindo os vínculos,
     // conserva a cópia local mais completa em vez de apagar imagens, tags e ferramentas.
     const recoverCachedRelations = remoteRelations === 0 && cachedRelations > 0;
@@ -127,7 +129,7 @@ const { page, mode = "list" } = Astro.props;
       projects: (projects.data ?? []).map(project => {
         const cachedProject = cached.projects.find(item => item.id === project.id);
         const mediaRows = (projectMedia.data ?? []).filter(image => image.project_id === project.id);
-        return { id: project.id, title: project.title, titleEn: project.title_en ?? "", client: project.client ?? "", description: project.description ?? "", descriptionEn: project.description_en ?? "", status: project.published ? "published" : "draft", createdAt: project.created_at ?? new Date().toISOString(), tags: recoverCachedRelations ? (cachedProject?.tags ?? []) : (projectTags.data ?? []).filter(row => row.project_id === project.id).map(row => row.tag_id), tools: recoverCachedRelations ? (cachedProject?.tools ?? []) : (projectTools.data ?? []).filter(row => row.project_id === project.id).map(row => row.tool_id), media: recoverCachedRelations ? (cachedProject?.media ?? []) : mediaRows.map(image => image.image_url), mediaColumns: recoverCachedRelations ? (cachedProject?.mediaColumns ?? cachedProject?.media?.map(() => 1) ?? []) : mediaRows.map(image => image.grid_columns ?? 1), coverImage: project.cover_image ?? "" };
+        return { id: project.id, title: project.title, titleEn: project.title_en ?? "", client: project.client ?? "", description: project.description ?? "", descriptionEn: project.description_en ?? "", status: project.published ? "published" : "draft", createdAt: project.created_at ?? new Date().toISOString(), tags: recoverCachedRelations ? (cachedProject?.tags ?? []) : (projectTags.data ?? []).filter(row => row.project_id === project.id).map(row => row.tag_id), tools: recoverCachedRelations ? (cachedProject?.tools ?? []) : (projectTools.data ?? []).filter(row => row.project_id === project.id).map(row => row.tool_id), galleryItems: recoverCachedRelations ? (cachedProject?.galleryItems ?? []) : mediaRows.map(row => ({ id: row.id, type: row.item_type === "text" ? "text" : "media", url: row.image_url ?? "", columns: row.grid_columns ?? 1, title: row.title ?? "", description: row.description ?? "" })), coverImage: project.cover_image ?? "" };
       }),
       experiences: (experiences.data ?? []).map(experience => ({ id: experience.id, company: experience.company, role: experience.position, roleEn: experience.position_en ?? "", description: experience.description ?? "", descriptionEn: experience.description_en ?? "", start: experience.start_date?.slice(0, 7) ?? "", end: experience.end_date?.slice(0, 7) ?? "", current: Boolean(experience.current_job), status: experience.published ? "published" : "draft" })),
       settings: { name: site.name ?? "Pedro Marques", role: site.role ?? "", roleEn: site.role_en ?? "", email: site.email ?? "", whatsapp: site.whatsapp ?? "", linkedin: site.linkedin ?? "", behance: site.behance ?? "", about: site.about_pt ?? "", aboutEn: site.about_en ?? "", siteTitle: site.seo_title_pt ?? "", siteTitleEn: site.seo_title_en ?? "", seoDescription: site.seo_description_pt ?? "", seoDescriptionEn: site.seo_description_en ?? "", keywords: site.seo_keywords_pt ?? "", keywordsEn: site.seo_keywords_en ?? "" },
@@ -148,15 +150,21 @@ const { page, mode = "list" } = Astro.props;
   let experienceForm = initialForm;
   let editingId = "";
   let editingTagId = "";
-  let selectedMedia: File[] = [];
   let selectedMediaColumns = 1;
-  let mediaColumnOverrides = new Map<string, number>();
-  let removedMedia = new Set<string>();
+  let galleryDraft: GalleryDraftItem[] = [];
+  const resetGalleryDraft = (project?: Project) => { galleryDraft = (project?.galleryItems ?? []).map(item => ({ ...item })); };
 
   const status = (value: "draft" | "published") => `<span class="status ${value}">${value === "published" ? "Publicado" : "Rascunho"}</span>`;
   const action = (label: string, name: string, id = "", extra = "") => `<button type="button" class="icon-button" data-action="${name}" data-id="${id}" ${extra} aria-label="${label}">${label}</button>`;
   const header = (title: string, button?: string) => `<header class="page-header"><h1>${title}</h1>${button ? `<button class="primary" type="button" data-action="${button}">${button}</button>` : ""}</header>`;
   const drag = (kind: string, id: string) => `draggable="true" data-drag-kind="${kind}" data-id="${id}"`;
+  const galleryItemMarkup = (item: GalleryDraftItem, index: number) => {
+    if (item.type === "text") return `<div class="media-item text-item" draggable="true" data-gallery-id="${item.id}"><span class="gallery-grip" aria-hidden="true">⠿</span><div class="text-item-fields"><label>Título <input data-text-field="title" data-gallery-id="${item.id}" value="${esc(item.title)}"></label><label>Descrição <textarea data-text-field="description" data-gallery-id="${item.id}" rows="3">${esc(item.description)}</textarea></label></div><button type="button" class="remove-media" data-remove-gallery-item="${item.id}" aria-label="Excluir texto">×</button></div>`;
+    const source = item.file ? URL.createObjectURL(item.file) : item.url;
+    const preview = /\.(mp4|webm|mov)(\?|$)/i.test(source) || item.file?.type.startsWith("video/") ? `<video src="${source}" muted preload="metadata"></video>` : `<img src="${source}" alt="Mídia ${index + 1}">`;
+    return `<div class="media-item" draggable="true" data-gallery-id="${item.id}">${preview}<select class="media-item-layout" data-gallery-columns="${item.id}" aria-label="Layout da mídia"><option value="1" ${item.columns === 1 ? "selected" : ""}>Normal</option><option value="2" ${item.columns === 2 ? "selected" : ""}>Grid 2</option><option value="3" ${item.columns === 3 ? "selected" : ""}>Grid 3</option><option value="4" ${item.columns === 4 ? "selected" : ""}>Grid 4</option></select><button type="button" class="remove-media" data-remove-gallery-item="${item.id}" aria-label="Remover mídia">×</button></div>`;
+  };
+  const galleryMarkup = () => galleryDraft.map(galleryItemMarkup).join("");
   function renderProjects(store: Store) {
     if (projectForm) {
       const item = store.projects.find(p => p.id === editingId);
@@ -167,7 +175,7 @@ const { page, mode = "list" } = Astro.props;
         <fieldset><legend>Versão em inglês</legend><div class="form-grid two"><label>Título do projeto em inglês<input name="titleEn" value="${esc(item?.titleEn)}" placeholder="Ex.: Brand campaign"></label><label>Descrição em inglês<textarea name="descriptionEn" rows="4" placeholder="English description">${esc(item?.descriptionEn)}</textarea></label></div></fieldset>
         <div class="split"><fieldset><legend>Tags</legend>${store.tags.length ? store.tags.map(t => `<label class="check"><input type="checkbox" name="tags" value="${t.id}" ${selectedTags.has(t.id) ? "checked" : ""}>${esc(t.name)}</label>`).join("") : "<p>Cadastre tags antes de associá-las.</p>"}</fieldset><fieldset><legend>Ferramentas</legend>${store.tools.length ? store.tools.map(t => `<label class="check"><input type="checkbox" name="tools" value="${t.id}" ${selectedTools.has(t.id) ? "checked" : ""}>${esc(t.name)}</label>`).join("") : "<p>Cadastre ferramentas antes de associá-las.</p>"}</fieldset></div>
         <label class="upload">Thumbnail da galeria<input data-thumbnail-input type="file" name="thumbnail" accept="image/png,image/jpeg,image/webp" ${item?.coverImage ? "" : "required"}><span>Imagem de capa que aparecerá no card do projeto.</span><div class="thumbnail-preview">${item?.coverImage ? `<img src="${item.coverImage}" alt="Thumbnail atual">` : ""}</div></label>
-        <div class="upload"><label>Galeria de mídias<input data-media-input type="file" name="media" multiple accept="image/*,video/*"><span>Selecione imagens ou vídeos para o projeto e arraste as miniaturas para definir a sequência.</span></label><label class="media-layout">Layout das novas mídias<select data-new-media-columns><option value="1">Mídia normal — largura total</option><option value="2">Grid — 2 por linha</option><option value="3">Grid — 3 por linha</option><option value="4">Grid — 4 por linha</option></select></label><p class="hint">Mídias consecutivas com o mesmo grid formam um bloco. No celular, grids de 3 ou 4 colunas passam para 2.</p><div class="media-preview">${(item?.media ?? []).filter(url => !removedMedia.has(url)).map((url) => { const index = item?.media.indexOf(url) ?? 0; const columns = mediaColumnOverrides.get(url) ?? item?.mediaColumns?.[index] ?? 1; const preview = /\.(mp4|webm|mov)(\?|$)/i.test(url) ? `<video draggable="true" data-media-index="${index}" src="${url}" muted preload="metadata"></video>` : `<img draggable="true" data-media-index="${index}" src="${url}" alt="Mídia ${index + 1}">`; return `<div class="media-item">${preview}<select class="media-item-layout" data-media-url="${esc(url)}" aria-label="Layout da mídia"><option value="1" ${columns === 1 ? "selected" : ""}>Normal</option><option value="2" ${columns === 2 ? "selected" : ""}>Grid 2</option><option value="3" ${columns === 3 ? "selected" : ""}>Grid 3</option><option value="4" ${columns === 4 ? "selected" : ""}>Grid 4</option></select><button type="button" class="remove-media" data-remove-existing-media data-url="${esc(url)}" aria-label="Remover mídia">×</button></div>`; }).join("")}</div></div>
+        <div class="upload"><label>Galeria de mídias<input data-media-input type="file" name="media" multiple accept="image/*,video/*"><span>Selecione imagens ou vídeos para o projeto e arraste os itens para definir a sequência.</span></label><label class="media-layout">Layout das novas mídias<select data-new-media-columns><option value="1">Mídia normal — largura total</option><option value="2">Grid — 2 por linha</option><option value="3">Grid — 3 por linha</option><option value="4">Grid — 4 por linha</option></select></label><button type="button" class="secondary add-text" data-add-text>+ Adicionar texto</button><p class="hint">Mídias consecutivas com o mesmo grid formam um bloco. No celular, grids de 3 ou 4 colunas passam para 2.</p><div class="media-preview">${galleryMarkup()}</div></div>
         <div class="form-actions"><button type="button" class="secondary" data-action="cancel-project">Cancelar</button><button class="secondary" name="intent" value="draft">Salvar rascunho</button><button class="primary" name="intent" value="published">Salvar e publicar</button></div></form>`;
     }
     return `${header("Projetos", "Adicionar projeto")}<div class="table-wrap"><table><thead><tr><th></th><th>Projeto</th><th>Cliente</th><th>Data</th><th>Status</th><th>Ações</th></tr></thead><tbody>${store.projects.length ? store.projects.map(p => `<tr ${drag("projects", p.id)}><td class="grip">⠿</td><td><strong>${esc(p.title)}</strong></td><td>${esc(p.client || "—")}</td><td>${new Date(p.createdAt).toLocaleDateString("pt-BR")}</td><td>${status(p.status)}</td><td>${action("Editar", "edit-project", p.id)} ${action("Excluir", "delete-project", p.id)}</td></tr>`).join("") : `<tr><td colspan="6" class="empty">Ainda não há projetos. Clique em “Adicionar projeto”.</td></tr>`}</tbody></table></div>`;
@@ -184,32 +192,34 @@ const { page, mode = "list" } = Astro.props;
   function renderSettings(store: Store) { const s = store.settings; return `${header("Configurações")}<form data-form="settings" class="settings"><section class="card"><h2>Dados pessoais</h2><div class="form-grid"><label>Nome<input name="name" value="${esc(s.name)}"></label><label>Cargo<input name="role" value="${esc(s.role)}"></label><label>E-mail<input name="email" type="email" value="${esc(s.email)}"></label><label>WhatsApp<input name="whatsapp" value="${esc(s.whatsapp)}"></label><label>LinkedIn<input name="linkedin" value="${esc(s.linkedin)}"></label><label>Behance<input name="behance" value="${esc(s.behance)}"></label></div><label>Texto sobre mim<textarea name="about" rows="7">${esc(s.about)}</textarea></label><fieldset><legend>Versão em inglês</legend><label>Cargo em inglês<input name="roleEn" value="${esc(s.roleEn)}"></label><label>Texto sobre mim em inglês<textarea name="aboutEn" rows="7">${esc(s.aboutEn)}</textarea></label></fieldset></section><section class="card"><h2>SEO</h2><label>Título do site<input name="siteTitle" value="${esc(s.siteTitle)}"></label><label>Descrição<textarea name="seoDescription" rows="4">${esc(s.seoDescription)}</textarea></label><label>Palavras-chave<input name="keywords" value="${esc(s.keywords)}"></label><fieldset><legend>SEO em inglês</legend><label>Título do site em inglês<input name="siteTitleEn" value="${esc(s.siteTitleEn)}"></label><label>Descrição em inglês<textarea name="seoDescriptionEn" rows="4">${esc(s.seoDescriptionEn)}</textarea></label><label>Palavras-chave em inglês<input name="keywordsEn" value="${esc(s.keywordsEn)}"></label></fieldset><p class="hint">Os uploads de hero banner e favicon serão ativados ao configurar o Cloudinary.</p></section><div class="form-actions"><button class="primary">Salvar e publicar</button></div></form>`; }
   function render() { if (!page) return; const store = load(); page.innerHTML = pageName === "tags" ? renderTags(store) : pageName === "tools" ? renderTools(store) : pageName === "experience" ? renderExperience(store) : pageName === "settings" ? renderSettings(store) : renderProjects(store); bind(); }
   function bind() {
-    page?.querySelectorAll<HTMLElement>("[draggable]").forEach(row => { row.addEventListener("dragstart", event => event.dataTransfer?.setData("text/plain", row.dataset.id || "")); row.addEventListener("dragover", event => event.preventDefault()); row.addEventListener("drop", event => { event.preventDefault(); const source = event.dataTransfer?.getData("text/plain"), kind = row.dataset.dragKind; if (!source || !kind || source === row.dataset.id) return; const store = load(), list = kind === "projects" ? store.projects : store.experiences; const a = list.findIndex(x => x.id === source), b = list.findIndex(x => x.id === row.dataset.id); if (a >= 0 && b >= 0) { list.splice(b, 0, list.splice(a, 1)[0]); save(store, kind === "projects" ? "projects-order" : "experiences-order"); render(); } }); });
+    page?.querySelectorAll<HTMLElement>("[data-drag-kind]").forEach(row => { row.addEventListener("dragstart", event => event.dataTransfer?.setData("text/plain", row.dataset.id || "")); row.addEventListener("dragover", event => event.preventDefault()); row.addEventListener("drop", event => { event.preventDefault(); const source = event.dataTransfer?.getData("text/plain"), kind = row.dataset.dragKind; if (!source || !kind || source === row.dataset.id) return; const store = load(); if (kind === "projects") { const a = store.projects.findIndex(x => x.id === source), b = store.projects.findIndex(x => x.id === row.dataset.id); if (a >= 0 && b >= 0) store.projects.splice(b, 0, store.projects.splice(a, 1)[0]); } else { const a = store.experiences.findIndex(x => x.id === source), b = store.experiences.findIndex(x => x.id === row.dataset.id); if (a >= 0 && b >= 0) store.experiences.splice(b, 0, store.experiences.splice(a, 1)[0]); } void save(store, kind === "projects" ? "projects-order" : "experiences-order"); render(); }); });
     const thumbnail = page?.querySelector<HTMLInputElement>("[data-thumbnail-input]"); const thumbnailPreview = page?.querySelector<HTMLElement>(".thumbnail-preview");
     thumbnail?.addEventListener("change", () => { const file = thumbnail.files?.[0]; if (file && thumbnailPreview) thumbnailPreview.innerHTML = `<img src="${URL.createObjectURL(file)}" alt="Prévia da thumbnail">`; });
     const mediaInput = page?.querySelector<HTMLInputElement>("[data-media-input]"); const mediaPreview = page?.querySelector<HTMLElement>(".media-preview");
     const newMediaColumns = page?.querySelector<HTMLSelectElement>("[data-new-media-columns]");
     if (newMediaColumns) newMediaColumns.value = String(selectedMediaColumns);
     newMediaColumns?.addEventListener("change", () => { selectedMediaColumns = Number(newMediaColumns.value) || 1; });
-    const syncMediaInput = () => { if (!mediaInput) return; const transfer = new DataTransfer(); selectedMedia.forEach(file => transfer.items.add(file)); mediaInput.files = transfer.files; };
-    const drawMedia = () => { if (mediaPreview) mediaPreview.innerHTML = selectedMedia.map((file, index) => { const preview = URL.createObjectURL(file); const asset = file.type.startsWith("video/") ? `<video draggable="true" data-file-index="${index}" src="${preview}" muted preload="metadata"></video>` : `<img draggable="true" data-file-index="${index}" src="${preview}" alt="Prévia ${index + 1}">`; return `<div class="media-item">${asset}<button type="button" class="remove-media" data-remove-file-index="${index}" aria-label="Remover mídia">×</button></div>`; }).join(""); };
-    mediaInput?.addEventListener("change", () => { const added = Array.from(mediaInput.files ?? []); const known = new Set(selectedMedia.map(file => `${file.name}:${file.size}:${file.lastModified}`)); selectedMedia.push(...added.filter(file => !known.has(`${file.name}:${file.size}:${file.lastModified}`))); syncMediaInput(); drawMedia(); });
-    mediaPreview?.addEventListener("click", event => { const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".remove-media"); if (!button) return; const url = button.dataset.url; const fileIndex = button.dataset.removeFileIndex; if (url) { removedMedia.add(url); button.closest<HTMLElement>(".media-item")?.remove(); } if (fileIndex !== undefined) { selectedMedia.splice(Number(fileIndex), 1); syncMediaInput(); drawMedia(); } });
-    mediaPreview?.addEventListener("change", event => { const select = (event.target as HTMLElement).closest<HTMLSelectElement>("[data-media-url]"); if (select?.dataset.mediaUrl) mediaColumnOverrides.set(select.dataset.mediaUrl, Number(select.value) || 1); });
-    mediaPreview?.addEventListener("dragstart", event => event.dataTransfer?.setData("text/plain", (event.target as HTMLElement).dataset.fileIndex || ""));
-    mediaPreview?.addEventListener("dragover", event => event.preventDefault()); mediaPreview?.addEventListener("drop", event => { event.preventDefault(); const from = Number(event.dataTransfer?.getData("text/plain")); const target = (event.target as HTMLElement).closest<HTMLElement>("[data-file-index]"); const to = Number(target?.dataset.fileIndex); if (Number.isInteger(from) && Number.isInteger(to) && from !== to) { selectedMedia.splice(to, 0, selectedMedia.splice(from, 1)[0]); syncMediaInput(); drawMedia(); } });
+    const drawGallery = () => { if (mediaPreview) mediaPreview.innerHTML = galleryMarkup(); };
+    mediaInput?.addEventListener("change", () => { const added = Array.from(mediaInput.files ?? []); const known = new Set(galleryDraft.flatMap(item => item.file ? [`${item.file.name}:${item.file.size}:${item.file.lastModified}`] : [])); added.filter(file => !known.has(`${file.name}:${file.size}:${file.lastModified}`)).forEach(file => galleryDraft.push({ id: uid(), type: "media", url: "", columns: selectedMediaColumns, title: "", description: "", file })); mediaInput.value = ""; drawGallery(); });
+    page?.querySelector("[data-add-text]")?.addEventListener("click", () => { galleryDraft.push({ id: uid(), type: "text", url: "", columns: 1, title: "", description: "" }); drawGallery(); mediaPreview?.querySelector<HTMLElement>(".text-item:last-child input")?.focus(); });
+    mediaPreview?.addEventListener("click", event => { const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-remove-gallery-item]"); if (!button?.dataset.removeGalleryItem) return; galleryDraft = galleryDraft.filter(item => item.id !== button.dataset.removeGalleryItem); drawGallery(); });
+    mediaPreview?.addEventListener("input", event => { const field = (event.target as HTMLElement).closest<HTMLInputElement | HTMLTextAreaElement>("[data-text-field]"); const item = galleryDraft.find(entry => entry.id === field?.dataset.galleryId); if (!field || !item || item.type !== "text") return; if (field.dataset.textField === "title") item.title = field.value; if (field.dataset.textField === "description") item.description = field.value; });
+    mediaPreview?.addEventListener("change", event => { const select = (event.target as HTMLElement).closest<HTMLSelectElement>("[data-gallery-columns]"); const item = galleryDraft.find(entry => entry.id === select?.dataset.galleryColumns); if (select && item?.type === "media") item.columns = Number(select.value) || 1; });
+    mediaPreview?.addEventListener("dragstart", event => { const item = (event.target as HTMLElement).closest<HTMLElement>("[data-gallery-id]"); if (item?.dataset.galleryId) event.dataTransfer?.setData("text/gallery-item", item.dataset.galleryId); });
+    mediaPreview?.addEventListener("dragover", event => event.preventDefault());
+    mediaPreview?.addEventListener("drop", event => { event.preventDefault(); const sourceId = event.dataTransfer?.getData("text/gallery-item"); const target = (event.target as HTMLElement).closest<HTMLElement>("[data-gallery-id]"); const from = galleryDraft.findIndex(item => item.id === sourceId), to = galleryDraft.findIndex(item => item.id === target?.dataset.galleryId); if (from >= 0 && to >= 0 && from !== to) { galleryDraft.splice(to, 0, galleryDraft.splice(from, 1)[0]); drawGallery(); } });
   }
   page?.addEventListener("click", async event => {
     const target = (event.target as HTMLElement).closest<HTMLElement>("[data-action]");
     if (!target) return;
     const actionName = target.dataset.action || "", id = target.dataset.id || "";
     const store = load();
-    if (actionName === "Adicionar projeto") { projectForm = true; editingId = ""; selectedMedia = []; selectedMediaColumns = 1; mediaColumnOverrides = new Map(); removedMedia = new Set(); render(); return; }
+    if (actionName === "Adicionar projeto") { projectForm = true; editingId = ""; selectedMediaColumns = 1; resetGalleryDraft(); render(); return; }
     if (actionName === "Adicionar experiência") { experienceForm = true; editingId = ""; render(); return; }
-    if (actionName === "cancel-project") { projectForm = false; selectedMedia = []; selectedMediaColumns = 1; mediaColumnOverrides = new Map(); removedMedia = new Set(); render(); return; }
+    if (actionName === "cancel-project") { projectForm = false; selectedMediaColumns = 1; resetGalleryDraft(); render(); return; }
     if (actionName === "cancel-experience") { experienceForm = false; render(); return; }
     if (actionName === "cancel-tag") { editingTagId = ""; render(); return; }
-    if (actionName === "edit-project") { projectForm = true; editingId = id; selectedMedia = []; selectedMediaColumns = 1; mediaColumnOverrides = new Map(); removedMedia = new Set(); render(); return; }
+    if (actionName === "edit-project") { projectForm = true; editingId = id; selectedMediaColumns = 1; resetGalleryDraft(store.projects.find(project => project.id === id)); render(); return; }
     if (actionName === "edit-experience") { experienceForm = true; editingId = id; render(); return; }
     if (actionName === "edit-tag") { editingTagId = id; render(); return; }
     if (!actionName.startsWith("delete-") || !confirm("Excluir este registro?")) return;
@@ -246,21 +256,15 @@ const { page, mode = "list" } = Astro.props;
       }
       if (type === "project") {
         const current = store.projects.find(p => p.id === editingId);
-        const retainedMedia = (current?.media || []).filter(url => !removedMedia.has(url));
-        const item: Project = { id: editingId || uid(), title: String(data.get("title")), titleEn: String(data.get("titleEn") || ""), client: String(data.get("client")), description: String(data.get("description")), descriptionEn: String(data.get("descriptionEn") || ""), status: intent === "draft" ? "draft" : "published", createdAt: current?.createdAt || new Date().toISOString(), tags: data.getAll("tags").map(String), tools: data.getAll("tools").map(String), media: retainedMedia, mediaColumns: retainedMedia.map(url => mediaColumnOverrides.get(url) ?? current?.mediaColumns?.[current.media.indexOf(url)] ?? 1), coverImage: current?.coverImage || "" };
+        const item: Project = { id: editingId || uid(), title: String(data.get("title")), titleEn: String(data.get("titleEn") || ""), client: String(data.get("client")), description: String(data.get("description")), descriptionEn: String(data.get("descriptionEn") || ""), status: intent === "draft" ? "draft" : "published", createdAt: current?.createdAt || new Date().toISOString(), tags: data.getAll("tags").map(String), tools: data.getAll("tools").map(String), galleryItems: [], coverImage: current?.coverImage || "" };
         const thumbnail = data.get("thumbnail");
         if (thumbnail instanceof File && thumbnail.size) {
           item.coverImage = await uploadFile(thumbnail);
         }
-        const files = selectedMedia;
-        if (files.length) {
-          const uploadedMedia = await Promise.all(files.map(uploadFile));
-          item.media.push(...uploadedMedia);
-          item.mediaColumns.push(...uploadedMedia.map(() => selectedMediaColumns));
+        for (const galleryItem of galleryDraft) {
+          const url = galleryItem.type === "media" && galleryItem.file ? await uploadFile(galleryItem.file) : galleryItem.url;
+          item.galleryItems.push({ id: galleryItem.id, type: galleryItem.type, url, columns: galleryItem.type === "media" ? galleryItem.columns : 1, title: galleryItem.type === "text" ? galleryItem.title.trim() : "", description: galleryItem.type === "text" ? galleryItem.description.trim() : "" });
         }
-        const uniqueMedia = item.media.reduce<{ media: string[]; columns: number[] }>((result, url, index) => { if (!result.media.includes(url)) { result.media.push(url); result.columns.push(item.mediaColumns[index] ?? 1); } return result; }, { media: [], columns: [] });
-        item.media = uniqueMedia.media;
-        item.mediaColumns = uniqueMedia.columns;
         const index = store.projects.findIndex(p => p.id === item.id);
         index >= 0 ? store.projects.splice(index, 1, item) : store.projects.unshift(item);
         editingId = item.id;
@@ -274,7 +278,7 @@ const { page, mode = "list" } = Astro.props;
       if (type === "settings") store.settings = { ...store.settings, ...Object.fromEntries(data.entries()) as Record<string, string> };
       const scope: SaveScope = type === "tag" ? "tags" : type === "tool" ? "tools" : type === "project" ? "project" : type === "experience" ? "experience" : "settings";
       await save(store, scope, editingId);
-      if (type === "project") { projectForm = false; editingId = ""; selectedMedia = []; selectedMediaColumns = 1; mediaColumnOverrides = new Map(); removedMedia = new Set(); }
+      if (type === "project") { projectForm = false; editingId = ""; selectedMediaColumns = 1; resetGalleryDraft(); }
       if (type === "experience") { experienceForm = false; editingId = ""; }
       render();
     } catch (error) {
@@ -297,11 +301,19 @@ const { page, mode = "list" } = Astro.props;
   :global(.thumbnail-preview img) { display:block; width:180px; aspect-ratio:16 / 9; margin-top:12px; object-fit:cover; border-radius:8px; }
   :global(.media-preview) { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
   :global(.media-item) { position:relative; width:92px; height:92px; }
+  :global(.media-item[draggable="true"]) { cursor:grab; }
   :global(.media-preview img), :global(.media-preview video) { width:92px; height:92px; object-fit:cover; border:1px solid #777; border-radius:8px; cursor:grab; }
   :global(.remove-media) { position:absolute; top:-7px; right:-7px; display:grid; place-items:center; width:23px; height:23px; padding:0; border:2px solid #252525; border-radius:50%; background:#ef4557; color:#fff; font-size:18px; line-height:1; cursor:pointer; }
   :global(.media-layout) { max-width:320px; margin-top:14px; }
   :global(select) { box-sizing:border-box; width:100%; border:0; border-radius:8px; padding:10px; background:#f3efeb; color:#242424; }
   :global(.media-item-layout) { position:absolute; right:4px; bottom:4px; left:4px; width:auto; padding:5px; border:1px solid #777; font-size:11px; }
+  :global(.add-text) { width:max-content; margin-top:14px; }
+  :global(.text-item) { box-sizing:border-box; display:flex; align-items:flex-start; gap:12px; width:100%; height:auto; min-height:112px; padding:14px; border:1px solid #777; border-radius:8px; background:#303030; }
+  :global(.gallery-grip) { flex:0 0 auto; color:#aaa; font-size:22px; line-height:1; }
+  :global(.text-item-fields) { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 2fr); gap:12px; width:100%; }
+  :global(.text-item-fields textarea) { min-height:72px; }
+  :global(.text-item .remove-media) { top:7px; right:7px; }
   :global(.tag-label) { display:grid; gap:3px; }
   :global(.tag-label small) { color:#bdb7b7; font-size:13px; }
+  @media(max-width:780px) { :global(.text-item-fields) { grid-template-columns:1fr; padding-right:18px; } }
 </style>

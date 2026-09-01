@@ -69,34 +69,43 @@ export type Database = {
         Row: {
           alt: string | null
           created_at: string | null
+          description: string | null
           height: number | null
           id: string
-          image_url: string
+          image_url: string | null
+          item_type: string
           grid_columns: number
           project_id: string
           sort_order: number | null
+          title: string | null
           width: number | null
         }
         Insert: {
           alt?: string | null
           created_at?: string | null
+          description?: string | null
           height?: number | null
           id?: string
-          image_url: string
+          image_url?: string | null
+          item_type?: string
           grid_columns?: number
           project_id: string
           sort_order?: number | null
+          title?: string | null
           width?: number | null
         }
         Update: {
           alt?: string | null
           created_at?: string | null
+          description?: string | null
           height?: number | null
           id?: string
-          image_url?: string
+          image_url?: string | null
+          item_type?: string
           grid_columns?: number
           project_id?: string
           sort_order?: number | null
+          title?: string | null
           width?: number | null
         }
         Relationships: [
