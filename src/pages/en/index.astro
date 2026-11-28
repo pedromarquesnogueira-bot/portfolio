@@ -1,4 +1,6 @@
 ---
+import PortfolioMenu from "../../components/PortfolioMenu.astro";
+import PortfolioFooter from "../../components/PortfolioFooter.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import { supabase } from "../../lib/supabase";
 
@@ -25,7 +27,7 @@ const projectData = (projects ?? []).map((project) => {
 });
 ---
 <BaseLayout title={settings?.seo_title_en || settings?.seo_title_pt || "Pedro MRKZ · Portfolio"} analyticsId="G-QSEVKF5DBS" lang="en">
-  <header id="menu"><a class="brand" href="#trabalhos">PEDRO<span>.MRKZ</span></a><nav><a href="#trabalhos">Work</a><a href="#sobre">About me</a><a href="#experiencia">Experience</a><a href="#contato">Contact</a></nav><div class="language-switch" aria-label="Language"><a href="/">PT</a><span aria-current="page">EN</span></div><button id="menu-toggle" aria-label="Open menu"><span></span><span></span><span></span></button></header>
+  <PortfolioMenu lang="en" />
   <main id="home">
     <section id="trabalhos" class="works"><div class="filters">{fixedFilters.map(([filter, label], index) => <button class:list={{ active: index === 0 }} data-filter={filter}>{label}</button>)}<label><input id="search" placeholder="What are you looking for?" /><span>⌕</span></label></div><div id="gallery" class="gallery"></div></section>
     <section id="sobre" class="about-heading"><h2>ABOUT ME <i>↙</i></h2></section>
@@ -33,7 +35,7 @@ const projectData = (projects ?? []).map((project) => {
     <section class="about"><div>{aboutParagraphs.map((paragraph) => <p>{paragraph}</p>)}</div><div class="about-portrait"><img src="/images/bg-aboutme.png" alt="Portrait of Pedro Marques" /></div></section>
     <section id="experiencia" class="experience"><h2>EXPERIENCE <i>↙</i></h2><div class="experience-list">{(experiences ?? []).map((item) => <article><small class="experience-period">{item.current_job ? `${formatExperienceMonth(item.start_date)} - Present` : `${formatExperienceMonth(item.start_date)} - ${formatExperienceMonth(item.end_date)}`}</small><div class="experience-content"><strong>{item.company}</strong><b>{item.position_en || item.position}</b><p>{item.description_en || item.description}</p></div></article>)}</div></section>
   </main>
-  <footer id="contato"><h2>CONTACT <i>↙</i></h2><div>{settings?.whatsapp && <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`} target="_blank"><img src="/images/contact/whatsapp.png" alt="">{settings.whatsapp}</a>}{settings?.email && <a href={`mailto:${settings.email}`}><img src="/images/contact/email.png" alt="">{settings.email}</a>}{settings?.linkedin && <a href={settings.linkedin} target="_blank"><img src="/images/contact/linkedin.png" alt="">LinkedIn</a>}{settings?.behance && <a href={settings.behance} target="_blank"><img src="/images/contact/behance.png" alt="">Behance</a>}</div><small>Pedro Marques · Art Director · © 2026</small></footer>
+  <PortfolioFooter lang="en" settings={settings} />
   <dialog id="project-modal"><div class="modal-shell"><header><h2 id="modal-title"></h2><button id="close-modal" aria-label="Close">×</button></header><div id="modal-gallery"></div><section id="modal-details"></section></div></dialog>
 </BaseLayout>
 <script define:vars={{ projectData }}>
@@ -55,8 +57,16 @@ const projectData = (projects ?? []).map((project) => {
     lastY = scrollY;
   }, { passive: true });
   addEventListener("mousemove", (event) => { if (event.clientY <= 90) menu?.classList.remove("hidden"); }, { passive: true });
-  document.querySelector("#menu-toggle")?.addEventListener("click", () => menu?.classList.toggle("open"));
-  menu?.querySelector("nav")?.addEventListener("click", () => menu?.classList.remove("open"));
+  const menuToggle = document.querySelector("#menu-toggle");
+  menuToggle?.addEventListener("click", () => {
+    const open = menu?.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(open));
+  });
+  menu?.querySelector("nav")?.addEventListener("click", event => {
+    if (!event.target.closest("a")) return;
+    menu.classList.remove("open");
+    menuToggle?.setAttribute("aria-expanded", "false");
+  });
   const scrollToSection = hash => {
     const target = document.querySelector(hash);
     if (!target) return;

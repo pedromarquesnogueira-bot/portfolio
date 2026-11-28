@@ -17,8 +17,8 @@ const { slides } = Astro.props;
       loading={index === 0 ? "eager" : "lazy"}
       decoding="async"
     />
-    <button type="button" data-id={id} aria-label={`Ver projeto completo: ${title}`}>
-      Ver projeto completo
+    <button type="button" data-id={id} aria-label={`Explore o projeto: ${title}`}>
+      Explore o projeto
     </button>
   </section>
 ))}
@@ -182,15 +182,20 @@ const { slides } = Astro.props;
   .home-slide button {
     position: absolute;
     z-index: 2;
-    inset: auto max(1rem, 4vw) max(1rem, 4vh) auto;
-    border: 1px solid #ffffffb3;
-    border-radius: 4px;
-    padding: .65rem 1rem;
-    background: #232323;
-    color: white;
-    font: inherit;
+    inset: auto auto max(1.5rem, 6%) 50%;
+    transform: translateX(-50%);
+    border: 1px solid #ffffff90;
+    border-radius: 5px;
+    padding: .7rem 1rem;
+    background: #f4f5f6a6;
+    color: #171717;
+    font: 500 12px/1.2 "Geist", Arial, sans-serif;
+    text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
   }
+
+  .home-slide button:hover, .home-slide button:focus-visible { background: #f4f5f6; }
 
   @media (prefers-reduced-motion: no-preference) {
     :global(html:has(main.highlight-home)) {
