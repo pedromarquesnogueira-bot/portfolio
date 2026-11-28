@@ -157,7 +157,7 @@ const { slides, works } = selectPortfolio(projectData, settings?.portfolio_selec
 <style is:global>
   #menu nav a { font-size:14px !important; }
   main .hero h1 { font-family:"Geist", sans-serif !important; }
-  main > section h2, body footer h2 { font-family:"Geist", sans-serif !important; font-size:40px !important; }
+  main > section:not(.selected-work) h2, body footer h2 { font-family:"Geist", sans-serif !important; font-size:40px !important; }
   main .area-card { font-family:"Geist", sans-serif !important; }
   main .area-card span { font-size:72px !important; }
   main .area-card strong { font-size:40px !important; line-height:.9 !important; }
