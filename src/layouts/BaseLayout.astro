@@ -71,9 +71,9 @@ const { title = "Pedro Marques", analyticsId, lang = "pt-BR" } = Astro.props;
 </script>}
 
 <style>
-  #analytics-consent { position: fixed; z-index: 20; right: 18px; bottom: 18px; width: min(390px, calc(100% - 36px)); padding: 18px; border: 1px solid #676767; border-radius: 12px; background: #242424; color: #f8f6f3; box-shadow: 0 12px 34px rgb(0 0 0 / .28); font: 14px/1.4 Arial, sans-serif; }
+  #analytics-consent { position: fixed; z-index: 20; right: 18px; bottom: 18px; width: min(390px, calc(100% - 36px)); padding: 18px; border: 1px solid var(--portfolio-cloud); border-radius: 12px; background: var(--portfolio-black); color: var(--portfolio-paper); box-shadow: 0 12px 34px rgb(0 0 0 / .28); font: 14px/1.4 "Geist", Arial, sans-serif; }
   #analytics-consent p { margin: 0 0 14px; }
   #analytics-consent div { display: flex; justify-content: flex-end; gap: 8px; }
-  #analytics-consent button { border: 1px solid #a6a8aa; border-radius: 8px; background: transparent; color: inherit; padding: 8px 13px; font: inherit; cursor: pointer; }
-  #analytics-consent button:last-child { border-color: #d9ff65; background: #d9ff65; color: #222; font-weight: 700; }
+  #analytics-consent button { border: 1px solid var(--portfolio-cloud); border-radius: 8px; background: transparent; color: inherit; padding: 8px 13px; font: inherit; cursor: pointer; }
+  #analytics-consent button:last-child { border-color: var(--portfolio-orange); background: var(--portfolio-orange); color: var(--portfolio-black); font-weight: 700; }
 </style>
