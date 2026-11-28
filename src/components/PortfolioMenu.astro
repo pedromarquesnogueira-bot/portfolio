@@ -1,4 +1,5 @@
 ---
+import MenuIcon from "../assets/icons/lucide/menu.svg";
 interface Props {
   lang?: "pt" | "en";
 }
@@ -19,7 +20,7 @@ const aboutUrl = english ? "/en/about/" : "/sobre-mim/";
     {english ? <span aria-current="page">EN</span> : <a href={Astro.url.pathname.startsWith("/works") ? "/en/work/" : Astro.url.pathname.startsWith("/sobre-mim") ? "/en/about/" : "/en/"} hreflang="en" lang="en">EN</a>}
   </div>
   <button id="menu-toggle" type="button" aria-label={english ? "Menu" : "Menu de navegação"} aria-controls="portfolio-navigation" aria-expanded="false">
-    <span></span><span></span><span></span>
+    <MenuIcon width={22} height={22} aria-hidden="true" />
   </button>
 </header>
 <script>
@@ -62,11 +63,9 @@ const aboutUrl = english ? "/en/about/" : "/sobre-mim/";
   @media (max-width: 700px) {
     #menu.portfolio-menu { display: flex; justify-content: flex-start; height: 48px; }
     #menu.portfolio-menu nav { display: none; }
-    #menu.portfolio-menu #menu-toggle { display: flex; position: absolute; right: 14px; width: 34px; height: 34px; border: 0; padding: 0; background: transparent; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
-    #menu.portfolio-menu #menu-toggle span { display: block; width: 20px; height: 2px; }
+    #menu.portfolio-menu #menu-toggle { display: flex; position: absolute; right: 14px; width: 34px; height: 34px; border: 0; padding: 0; background: transparent; justify-content: center; align-items: center; color: #212121; }
     #menu.portfolio-menu.open nav { display: grid; position: absolute; inset: 48px 0 auto; height: auto; gap: 4px; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e5e5e5; }
     #menu.portfolio-menu.open nav a { padding: 8px 0; }
     #menu.portfolio-menu .language-switch { position: static; transform: none; }
-    #menu.portfolio-menu #menu-toggle span { background: #212121; }
   }
 </style>

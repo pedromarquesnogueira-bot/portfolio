@@ -1,4 +1,5 @@
 ---
+import CloseIcon from "../../assets/icons/lucide/x.svg";
 import PortfolioWorks from "../../components/PortfolioWorks.astro";
 import { selectPortfolio } from "../../lib/portfolio-selection";
 import HomeHighlights from "../../components/HomeHighlights.astro";
@@ -29,7 +30,7 @@ const { slides, works } = selectPortfolio(projectData, settings?.portfolio_selec
       : <PortfolioWorks projects={works} behance={settings?.behance} lang="en" />}
   </main>
   <PortfolioFooter lang="en" settings={settings} />
-  <dialog id="project-modal"><div class="modal-shell"><header><h2 id="modal-title"></h2><button id="close-modal" aria-label="Close">×</button></header><div id="modal-gallery"></div><section id="modal-details"></section></div></dialog>
+  <dialog id="project-modal"><div class="modal-shell"><header><h2 id="modal-title"></h2><button id="close-modal" aria-label="Close"><CloseIcon width={18} height={18} aria-hidden="true" /></button></header><div id="modal-gallery"></div><section id="modal-details"></section></div></dialog>
 </BaseLayout>
 <script define:vars={{ projectData }}>
   const projects = projectData;

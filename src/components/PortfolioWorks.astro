@@ -1,4 +1,5 @@
 ---
+import ArrowUpRight from "../assets/icons/lucide/arrow-up-right.svg";
 interface Props {
   projects: { id: string; title: string; image?: string; client?: string | null; description?: string | null; tags: (string | undefined)[] }[];
   behance?: string | null;
@@ -25,7 +26,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
       </article>
     ))}
   </div>
-  {behance && <a class="more-work" href={behance}>{en ? "Explore more work on Behance" : "Explore mais trabalhos no Behance"} <span aria-hidden="true">↗</span></a>}
+  {behance && <a class="more-work" href={behance}>{en ? "Explore more work on Behance" : "Explore mais trabalhos no Behance"} <ArrowUpRight class="more-work-arrow" aria-hidden="true" /></a>}
 </section>
 <style>
   .selected-work { padding: 102px clamp(16px, 2.25vw, 36px) clamp(60px, 9vw, 140px); background: #d9dee0; color: #171511; font-family: "Geist", Arial, sans-serif; }
@@ -41,6 +42,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
   .work-grid article p { margin-bottom: 20px; }
   .work-explore:hover { text-decoration: underline; }
   .more-work { display: block; margin-top: clamp(44px, 7vw, 90px); padding: .65em 1em; border-radius: 10px; background: #ff9500; color: #19120a; text-align: center; text-transform: uppercase; text-decoration: none; font-weight: 750; font-size: clamp(16px, 2vw, 27px); }
+  .more-work-arrow { width: 1em; height: 1em; vertical-align: -.12em; }
   .more-work:hover { background: #ed8800; }
   @media (max-width: 650px) { .selected-work { padding-top: 72px; } .work-grid { grid-template-columns: 1fr; } }
 </style>
