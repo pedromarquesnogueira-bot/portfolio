@@ -24,76 +24,124 @@ const { slides } = Astro.props;
 ))}
 
 <script>
-  const root = document.documentElement;
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const panels = Array.from(document.querySelectorAll<HTMLElement>(".home-intro, .home-slide"));
-  const footer = document.querySelector<HTMLElement>("#contato");
-  let gesture: { start: number; end: number; distance: number; direction: number } | undefined;
-  let settleTimer = 0;
-  let frame = 0;
-
-  function settle() {
-    if (!gesture) return;
-    const { start, end, distance } = gesture;
-    const origin = window.scrollY;
-    const target = distance >= Math.abs(end - start) / 2 ? end : start;
-    const began = performance.now();
-
-    function animate(now: number) {
-      const progress = Math.min(1, (now - began) / 600);
-      const eased = 1 - (1 - progress) ** 3;
-      window.scrollTo({ top: origin + (target - origin) * eased, behavior: "instant" });
-      if (progress < 1) {
-        frame = requestAnimationFrame(animate);
-      } else {
-        frame = 0;
-        root.classList.remove("home-wheel-active");
+  const main = document.querySelector("main.highlight-home");
+  if (main) {
+    const artPanels = [...main.querySelectorAll(".home-intro, .home-slide")];
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const footer = document.querySelector("#contato");
+    const smoothstep = (progress) => progress ** 2 * (3 - 2 * progress);
+    const clamp = (value) => Math.min(1, Math.max(0, value));
+    let pending = false;
+    function paint() {
+      pending = false;
+      if (motion.matches) return;
+      let incomingProgress = 0;
+      for (const panel of artPanels) {
+        const { top, height } = panel.getBoundingClientRect();
+        if (Math.abs(top) > height) continue;
+        if (top > 0) incomingProgress = 1 - top / height;
+        const distance = clamp(Math.abs(top) / height);
+        const strength = distance ** 3 * (10 - 15 * distance + 6 * distance ** 2);
+        panel.style.setProperty('--blur', (177 * strength) + 'px');
+        panel.style.setProperty('--scale', 1 + .09 * strength);
+        const finishing = 1 - smoothstep(clamp(distance / .2));
+        panel.style.setProperty('--finish-duration', (200 * finishing) + 'ms');
+        const visibleFraction = 1 - Math.abs(top) / height;
+        const caption = top <= 0
+          ? smoothstep(clamp((visibleFraction - .18) / .42))
+          : smoothstep(clamp((visibleFraction - .68) / .32));
+        panel.style.setProperty('--caption', caption);
       }
+      const seamBlur = 63 * Math.sin(Math.PI * incomingProgress) ** 1.4;
+      main.style.setProperty('--seam-blur', seamBlur + 'px');
+    }
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(paint);
+    }
+    addEventListener('scroll', schedule, {passive:true});
+    addEventListener('resize', schedule);
+    paint();
+
+
+    const wheelStops = footer ? [...artPanels, footer] : artPanels;
+    const scrollRoot = document.documentElement;
+    let wheelGesture;
+
+    function panelStops() {
+      const bottom = scrollRoot.scrollHeight - scrollRoot.clientHeight;
+      return wheelStops.map(panel => Math.round(Math.min(bottom, scrollY + panel.getBoundingClientRect().top)));
     }
 
-    gesture = undefined;
-    frame = requestAnimationFrame(animate);
-  }
+    function finishWheelGesture(gesture) {
+      const position = scrollY;
+      const destination = gesture.destination ?? gesture.stops.slice(gesture.first, gesture.last + 1)
+        .reduce((nearest, stop) => Math.abs(stop - position) < Math.abs(nearest - position) ? stop : nearest);
+      wheelGesture = undefined;
+      if (!motion.matches && !document.querySelector('dialog[open]')) {
+        scrollTo({ top: destination, behavior: 'smooth' });
+      }
+      scrollRoot.classList.remove('wheel-gesture');
+    }
 
-  window.addEventListener("wheel", (event) => {
-    if (motion.matches || event.ctrlKey || event.metaKey ||
-        Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY ||
-        document.querySelector("dialog[open], #menu.open") ||
-        !event.cancelable) return;
-
-    if (frame) {
+    addEventListener('wheel', (event) => {
+      const mode = event.deltaMode;
+      if (motion.matches || document.querySelector('dialog[open], #menu.open') ||
+          event.ctrlKey || event.metaKey || !event.deltaY ||
+          Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.cancelable) return;
       event.preventDefault();
-      return;
-    }
 
-    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
-    if (!gesture) {
-      const y = window.scrollY;
-      const max = root.scrollHeight - root.clientHeight;
-      const stops = panels.map(panel => Math.min(max, panel.getBoundingClientRect().top + y));
-      if (footer && stops.at(-1) !== max) stops.push(max);
-      const direction = Math.sign(delta);
-      const end = direction > 0 ? stops.find(stop => stop > y + 2) : stops.findLast(stop => stop < y - 2);
-      if (end === undefined) return;
-      gesture = { start: y, end, distance: 0, direction };
-      root.classList.add("home-wheel-active");
-    }
+      const delta = event.deltaY * (mode === 1 ? 40 : mode === 2 ? scrollRoot.clientHeight : 1);
+      const magnitude = Math.abs(delta);
+      const now = performance.now();
+      const previous = wheelGesture;
+      if (previous?.atLimit && now - previous.hitLimitAt >= 280 &&
+          (Math.sign(delta) !== previous.direction ||
+           magnitude >= Math.max(8, previous.lastMagnitude * 1.5))) {
+        clearTimeout(previous.finishTimer);
+        finishWheelGesture(previous);
+      }
 
-    event.preventDefault();
-    const length = Math.abs(gesture.end - gesture.start);
-    gesture.distance = Math.max(0, Math.min(length, gesture.distance + delta * gesture.direction));
-    window.scrollTo({ top: gesture.start + gesture.distance * gesture.direction, behavior: "instant" });
-    window.clearTimeout(settleTimer);
-    settleTimer = window.setTimeout(settle, 90);
-  }, { passive: false });
+      if (!wheelGesture) {
+        const stops = panelStops();
+        const origin = stops.reduce((nearest, stop, index) =>
+          Math.abs(stop - scrollY) < Math.abs(stops[nearest] - scrollY) ? index : nearest, 0);
+        wheelGesture = { stops, first: Math.max(0, origin - 1), last: Math.min(stops.length - 1, origin + 1), target: scrollY };
+        scrollRoot.classList.add('wheel-gesture');
+      }
+      const gesture = wheelGesture;
+      gesture.lastMagnitude = magnitude;
+      clearTimeout(gesture.finishTimer);
+      if (gesture.atLimit) {
+        gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), 115);
+        return;
+      }
 
-  motion.addEventListener("change", () => {
-    window.clearTimeout(settleTimer);
-    cancelAnimationFrame(frame);
-    frame = 0;
-    gesture = undefined;
-    root.classList.remove("home-wheel-active");
-  });
+      const min = gesture.stops[gesture.first];
+      const max = gesture.stops[gesture.last];
+      const target = gesture.target + delta;
+      if (target <= min || target >= max) {
+        gesture.atLimit = true;
+        gesture.hitLimitAt = now;
+        gesture.direction = Math.sign(delta);
+        gesture.destination = Math.max(min, Math.min(max, target));
+        scrollTo({ top: gesture.destination, behavior: 'smooth' });
+        gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), 115);
+        return;
+      }
+      gesture.target = target;
+      scrollTo({ top: target, behavior: 'instant' });
+      gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), 200);
+    }, { passive: false });
+
+    motion.addEventListener('change', () => {
+      if (wheelGesture) clearTimeout(wheelGesture.finishTimer);
+      wheelGesture = undefined;
+      scrollRoot.classList.remove('wheel-gesture');
+      schedule();
+    });
+  }
 </script>
 
 <style>
@@ -133,6 +181,7 @@ const { slides } = Astro.props;
 
   .home-slide button {
     position: absolute;
+    z-index: 2;
     inset: auto max(1rem, 4vw) max(1rem, 4vh) auto;
     border: 1px solid #ffffffb3;
     border-radius: 4px;
@@ -148,7 +197,7 @@ const { slides } = Astro.props;
       scroll-snap-type: y mandatory;
     }
 
-    :global(html.home-wheel-active:has(main.highlight-home)) {
+    :global(html.wheel-gesture:has(main.highlight-home)) {
       scroll-snap-type: none;
     }
 
@@ -162,17 +211,30 @@ const { slides } = Astro.props;
     }
 
 
-    @supports (animation-timeline: view()) {
-      .home-slide img {
-        animation: come-into-focus linear both;
-        animation-timeline: view(block);
-        animation-range: cover 0% cover 100%;
-      }
+    :global(main.highlight-home) {
+      isolation: isolate;
+    }
 
-      @keyframes come-into-focus {
-        0%, 100% { filter: blur(42px); transform: scale(1.08); }
-        50% { filter: blur(0); transform: scale(1); }
-      }
+    :global(main.highlight-home)::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      backdrop-filter: blur(var(--seam-blur, 0px));
+    }
+
+    .home-slide img {
+      filter: blur(var(--blur, 0px));
+      scale: var(--scale, 1);
+      transition: filter var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1),
+                  scale var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1);
+    }
+
+    .home-intro h1 {
+      position: relative;
+      z-index: 2;
+      opacity: var(--caption, 1);
     }
   }
 </style>
