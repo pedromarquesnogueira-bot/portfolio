@@ -9,7 +9,8 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 ---
 
 <section class="home-intro">
-  <h1>pedro.mrkz</h1>
+  <img class="home-intro-image" src="/images/home-header.jpg" alt="" width="1920" height="1365" fetchpriority="high" />
+  <h1>pedro.<span>mrkz</span></h1>
 </section>
 {slides.map(({ id, title, url }, index) => (
   <section class="home-slide">
@@ -161,8 +162,18 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     position: relative;
     display: grid;
     place-items: center;
+    overflow: clip;
     background: #f4f5f6;
-    color: #232323;
+    color: #fff;
+  }
+
+  .home-intro-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
   }
 
   .home-intro h1 {
@@ -170,7 +181,10 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     padding: 0;
     font: 800 clamp(2rem, 17vw, 19rem)/.9 "Geist", sans-serif;
     letter-spacing: -.065em;
+    text-shadow: 0 2px 10px #0006;
   }
+
+  .home-intro h1 span { color: #ff9500; }
 
   .home-slide {
     position: relative;
@@ -242,6 +256,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     backdrop-filter: blur(var(--seam-blur, 0px));
   }
 
+  .home-intro-image,
   .home-slide img {
     filter: blur(var(--blur, 0px));
     scale: var(--scale, 1);
@@ -254,6 +269,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    .home-intro-image,
     .home-slide img {
       transition: filter var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1),
                   scale var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1);
