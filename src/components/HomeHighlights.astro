@@ -183,6 +183,8 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     border-radius: 5px;
     padding: .7rem 1rem;
     background: color-mix(in srgb, var(--portfolio-paper) 65%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     color: var(--portfolio-black);
     font: 500 12px/1.2 "Geist", Arial, sans-serif;
     text-transform: uppercase;
@@ -198,7 +200,9 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     pointer-events: none;
   }
 
-  .home-slide button:hover, .home-slide button:focus-visible { background: var(--portfolio-paper); }
+  .home-slide button:hover, .home-slide button:focus-visible {
+    background: color-mix(in srgb, var(--portfolio-paper) 85%, transparent);
+  }
 
   :global(html:has(main.highlight-home)) {
     scroll-snap-type: y mandatory;
