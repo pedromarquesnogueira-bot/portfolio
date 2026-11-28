@@ -32,7 +32,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
   {behance && <a class="more-work" href={behance}>{en ? "Explore more work on Behance" : "Explore mais trabalhos no Behance"} <ArrowUpRight class="more-work-arrow" aria-hidden="true" /></a>}
 </section>
 <style>
-  .selected-work { padding: 102px clamp(16px, 2.25vw, 36px) clamp(60px, 9vw, 140px); background: var(--portfolio-cloud); color: var(--portfolio-black); font-family: "Geist", Arial, sans-serif; }
+  .selected-work { --work-divider-color: color-mix(in srgb, var(--portfolio-cloud) 86%, var(--portfolio-black)); padding: 102px clamp(16px, 2.25vw, 36px) clamp(60px, 9vw, 140px); background: var(--portfolio-cloud); color: var(--portfolio-black); font-family: "Geist", Arial, sans-serif; }
   .work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px clamp(16px, 1.7vw, 26px); }
   .work-grid article {
     --work-caption-size: clamp(10px, .8vw, 12px);
@@ -49,7 +49,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
   }
   .work-heading {
     margin: 0 0 32px;
-    border-bottom: 1px solid color-mix(in srgb, var(--portfolio-cloud) 86%, var(--portfolio-black));
+    border-bottom: 1px solid var(--work-divider-color);
     color: var(--portfolio-orange);
     font-size: var(--portfolio-section-title-size);
     line-height: 1.2;
@@ -82,7 +82,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
     margin: auto var(--work-card-inset) 0;
     padding: 8px 0 12px;
     border: 0;
-    border-top: 1px solid var(--portfolio-black);
+    border-top: 1px solid var(--work-divider-color);
     background: none;
     color: var(--portfolio-orange);
     font-size: var(--work-caption-size);
