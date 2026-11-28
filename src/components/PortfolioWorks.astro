@@ -55,15 +55,18 @@ const explore = en ? "Explore the project" : "Explore o projeto";
     line-height: 1.4;
   }
   .work-grid article > strong { font-size: clamp(12px, 1vw, 15px); }
-  .work-grid article > p { font-size: var(--work-caption-size); }
+  .work-grid article > p {
+    margin-bottom: 16px;
+    font-size: var(--work-caption-size);
+  }
   p.work-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-transform: none; }
   .work-explore {
     display: block;
-    align-self: flex-end;
-    margin: auto 0 0;
-    padding: 8px var(--work-card-inset) 12px;
+    align-self: stretch;
+    margin: auto var(--work-card-inset) 0;
+    padding: 8px 0 12px;
     border: 0;
-    border-radius: 0 0 10px 0;
+    border-top: 1px solid var(--portfolio-black);
     background: none;
     color: var(--portfolio-orange);
     font-size: var(--work-caption-size);
