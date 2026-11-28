@@ -1,27 +1,39 @@
 ---
 interface Props {
   lang?: "pt" | "en";
-  home?: boolean;
 }
-const { lang = "pt", home = false } = Astro.props;
+const { lang = "pt" } = Astro.props;
 const english = lang === "en";
 const homeUrl = english ? "/en/" : "/";
-const sectionUrl = english || !home ? "" : "/works";
+const worksUrl = english ? "/en/work/" : "/works/";
+const aboutUrl = english ? "/en/about/" : "/sobre-mim/";
 ---
 <header id="menu" class="portfolio-menu">
   <nav id="portfolio-navigation" aria-label={english ? "Main navigation" : "Navegação principal"}>
     <a href={homeUrl}>Home</a>
-    <a href={`${sectionUrl}#trabalhos`}>{english ? "Work" : "Trabalhos"}</a>
-    <a href={`${sectionUrl}#sobre`}>{english ? "About me" : "Sobre mim"}</a>
+    <a href={worksUrl}>{english ? "Work" : "Trabalhos"}</a>
+    <a href={aboutUrl}>{english ? "About me" : "Sobre mim"}</a>
   </nav>
   <div class="language-switch" aria-label={english ? "Language" : "Idioma"}>
-    {english ? <a href="/" hreflang="pt" lang="pt">PT</a> : <span aria-current="page">PT</span>}
-    {english ? <span aria-current="page">EN</span> : <a href="/en/" hreflang="en" lang="en">EN</a>}
+    {english ? <a href={Astro.url.pathname.startsWith("/en/work") ? "/works/" : Astro.url.pathname.startsWith("/en/about") ? "/sobre-mim/" : "/"} hreflang="pt" lang="pt">PT</a> : <span aria-current="page">PT</span>}
+    {english ? <span aria-current="page">EN</span> : <a href={Astro.url.pathname.startsWith("/works") ? "/en/work/" : Astro.url.pathname.startsWith("/sobre-mim") ? "/en/about/" : "/en/"} hreflang="en" lang="en">EN</a>}
   </div>
   <button id="menu-toggle" type="button" aria-label={english ? "Menu" : "Menu de navegação"} aria-controls="portfolio-navigation" aria-expanded="false">
     <span></span><span></span><span></span>
   </button>
 </header>
+<script>
+  const menu = document.querySelector("#menu.portfolio-menu");
+  const toggle = menu?.querySelector("#menu-toggle");
+  toggle?.addEventListener("click", () => {
+    toggle.setAttribute("aria-expanded", String(menu?.classList.toggle("open")));
+  });
+  menu?.querySelector("nav")?.addEventListener("click", event => {
+    if (!(event.target instanceof Element) || !event.target.closest("a")) return;
+    menu.classList.remove("open");
+    toggle?.setAttribute("aria-expanded", "false");
+  });
+</script>
 <style is:global>
   #menu.portfolio-menu {
     position: fixed;
@@ -38,7 +50,7 @@ const sectionUrl = english || !home ? "" : "/works";
   }
   #menu.portfolio-menu.hidden { transform: translateY(-100%); }
   #menu.portfolio-menu:focus-within { transform: none; }
-  #menu.portfolio-menu nav { display: flex; grid-column: 2; gap: clamp(18px, 3vw, 44px); }
+  #menu.portfolio-menu nav { display: flex; height: 100%; align-items: center; grid-column: 2; gap: clamp(18px, 3vw, 44px); }
   #menu.portfolio-menu nav a,
   #menu.portfolio-menu .language-switch a { color: #212121; text-decoration: none; }
   #menu.portfolio-menu nav a { font: 600 13px "Geist", Arial, sans-serif; text-transform: uppercase; }
@@ -46,10 +58,14 @@ const sectionUrl = english || !home ? "" : "/works";
   #menu.portfolio-menu .language-switch { grid-column: 3; justify-self: end; margin: 0; }
   #menu.portfolio-menu .language-switch span { color: #212121; }
   #menu.portfolio-menu .language-switch [aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  #menu.portfolio-menu #menu-toggle { display: none; }
   @media (max-width: 700px) {
     #menu.portfolio-menu { display: flex; justify-content: flex-start; height: 48px; }
     #menu.portfolio-menu nav { display: none; }
-    #menu.portfolio-menu.open nav { background: #fff; border-color: #e5e5e5; }
+    #menu.portfolio-menu #menu-toggle { display: flex; position: absolute; right: 14px; width: 34px; height: 34px; border: 0; padding: 0; background: transparent; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
+    #menu.portfolio-menu #menu-toggle span { display: block; width: 20px; height: 2px; }
+    #menu.portfolio-menu.open nav { display: grid; position: absolute; inset: 48px 0 auto; height: auto; gap: 4px; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e5e5e5; }
+    #menu.portfolio-menu.open nav a { padding: 8px 0; }
     #menu.portfolio-menu .language-switch { position: static; transform: none; }
     #menu.portfolio-menu #menu-toggle span { background: #212121; }
   }

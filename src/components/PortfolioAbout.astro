@@ -1,0 +1,62 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro";
+import PortfolioMenu from "./PortfolioMenu.astro";
+import PortfolioFooter from "./PortfolioFooter.astro";
+import { supabase } from "../lib/supabase";
+
+interface Props { lang?: "pt" | "en" }
+const { lang = "pt" } = Astro.props;
+const en = lang === "en";
+const [{ data: settings }, { data: experiences }] = await Promise.all([
+  supabase.from("site_settings").select("*").eq("id", true).maybeSingle(),
+  supabase.from("experiences").select("*").eq("published", true).order("sort_order"),
+]);
+const title = en ? "About me" : "Sobre mim";
+const bio = en ? settings?.about_en || settings?.about_pt : settings?.about_pt;
+const months = en ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+  : ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+function period(value?: string | null) {
+  const match = value?.match(/^(\d{4})-(\d{2})/);
+  return match ? `${months[Number(match[2]) - 1]}.${match[1]}` : value || "";
+}
+---
+<BaseLayout title={`${title} · Pedro Marques`} analyticsId="G-QSEVKF5DBS" lang={lang}>
+  <PortfolioMenu lang={lang} />
+  <main class="profile">
+    <section class="profile-bio">
+      <h1>{title} <span aria-hidden="true">↙</span></h1>
+      {String(bio ?? "").split(/\r?\n\s*\r?\n/).filter(Boolean).map(text => <p>{text}</p>)}
+      <div class="portrait"><img src="/images/bg-aboutme.png" alt={en ? "Portrait of Pedro Marques" : "Retrato de Pedro Marques"} /></div>
+    </section>
+    <section class="profile-experiences" id="experiencia">
+      <h2>{en ? "Experience" : "Experiência"} <span aria-hidden="true">↙</span></h2>
+      {(experiences ?? []).map(item => (
+        <article>
+          <small>{period(item.start_date)} – {item.current_job ? (en ? "Present" : "Atual") : period(item.end_date)}</small>
+          <h3>{item.company}</h3>
+          <strong>{en ? item.position_en || item.position : item.position}</strong>
+          <p>{en ? item.description_en || item.description : item.description}</p>
+        </article>
+      ))}
+    </section>
+  </main>
+  <PortfolioFooter settings={settings} lang={lang} />
+</BaseLayout>
+<style>
+  .profile { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 1.7vw, 26px); overflow: hidden; background: #f1f2f3; color: #171511; padding: 100px clamp(16px, 2.25vw, 36px) 48px; font-family: "Geist", Arial, sans-serif; }
+  h1, h2 { margin: 0 0 32px; border-bottom: 1px solid #cdd0d1; font-size: clamp(28px, 2.8vw, 44px); line-height: 1.2; color: #ad5700; }
+  h1 span, h2 span { color: #171511; }
+  p { margin: 0 0 1.2em; max-width: 75ch; line-height: 1.55; white-space: pre-line; }
+  .portrait { position: absolute; pointer-events: none; bottom: 0; left: 0; width: 60%; aspect-ratio: 1.25; }
+  .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
+  .profile-bio > p, .profile-bio > h1, .profile-experiences { position: relative; z-index: 1; }
+  article { padding: clamp(16px, 1.7vw, 26px); margin-bottom: 14px; background: #fff; border-radius: 18px; }
+  article h3 { margin: 2px 0 6px; border-bottom: 1px solid #cdd0d1; padding-bottom: 5px; font-size: clamp(19px, 1.7vw, 26px); line-height: 1.1; }
+  article small { font-weight: 750; }
+  article strong { display: block; font-weight: 450; margin-bottom: .75em; }
+  article p { margin: 0; }
+  @media (max-width: 700px) {
+    .profile { grid-template-columns: 1fr; padding-top: 72px; }
+    .portrait { position: relative; width: 100%; max-height: 440px; }
+  }
+</style>

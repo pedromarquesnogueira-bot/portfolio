@@ -1,0 +1,117 @@
+---
+import CMSLayout from "@layouts/CMSLayout.astro";
+---
+<CMSLayout>
+  <section class="curation">
+    <h1>Curadoria</h1>
+    <p>Escolha seis projetos para a Home e seis adicionais para Trabalhos. A ordem dos campos define a ordem em cada seleção.</p>
+    <form hidden>
+      <fieldset><legend>Home</legend><div data-home></div></fieldset>
+      <fieldset><legend>Projetos adicionais de Trabalhos</legend><div data-works></div></fieldset>
+      <button type="submit">Salvar seleção</button>
+    </form>
+    <p role="status" data-status>Carregando projetos…</p>
+  </section>
+</CMSLayout>
+<script>
+  import { createClient } from "@supabase/supabase-js";
+  import { isImage, selectPortfolio, type PortfolioSelection } from "../../lib/portfolio-selection";
+
+  const db = createClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+  const form = document.querySelector<HTMLFormElement>(".curation form")!;
+  const status = document.querySelector<HTMLElement>(".curation [data-status]")!;
+  const home = form.querySelector("[data-home]")!;
+  const works = form.querySelector("[data-works]")!;
+
+  async function load() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return;
+    const [projectsResult, mediaResult, settingsResult] = await Promise.all([
+      db.from("projects").select("id,title,cover_image").eq("published", true).order("sort_order"),
+      db.from("project_images").select("project_id,item_type,image_url").order("sort_order"),
+      db.from("site_settings").select("*").eq("id", true).maybeSingle(),
+    ]);
+    const error = projectsResult.error || mediaResult.error || settingsResult.error;
+    if (error) throw error;
+    const projects = (projectsResult.data ?? []).map(p => ({
+      ...p, image: p.cover_image || undefined,
+      media: (mediaResult.data ?? []).filter(m => m.project_id === p.id && m.item_type !== "text" && isImage(m.image_url ?? ""))
+        .map(m => ({ type: "media", url: m.image_url })),
+    }));
+    const { selection } = selectPortfolio(projects, settingsResult.data?.portfolio_selection);
+    const projectOptions = [new Option("Escolha um projeto", ""), ...projects.map(p => new Option(p.title, p.id))];
+    function select(label: string, options: HTMLOptionElement[]) {
+      const wrapper = document.createElement("label");
+      wrapper.append(label);
+      const input = document.createElement("select");
+      input.required = true;
+      input.replaceChildren(...options.map(option => option.cloneNode(true)));
+      wrapper.append(input);
+      return { wrapper, input };
+    }
+
+    const homeInputs = Array.from({ length: 6 }, (_, i) => {
+      const project = select(`Projeto ${i + 1}`, projectOptions);
+      const image = select("Imagem em tela cheia", []);
+      function updateImages(url = "") {
+        const item = projects.find(p => p.id === project.input.value);
+        const urls = [...new Set([...(item?.media.map(m => m.url) ?? []), item?.image].filter((url): url is string => isImage(url ?? "")))];
+        image.input.replaceChildren(new Option("Escolha uma imagem", ""), ...urls.map((src, index) => new Option(`Imagem ${index + 1}`, src)));
+        image.input.value = urls.includes(url) ? url : urls[0] ?? "";
+        preview.src = image.input.value;
+        preview.hidden = !image.input.value;
+      }
+      const row = document.createElement("div");
+      row.className = "curation-slot";
+      const preview = document.createElement("img");
+      preview.alt = "";
+      row.append(project.wrapper, image.wrapper, preview);
+      home.append(row);
+      project.input.value = selection.home[i]?.projectId ?? "";
+      updateImages(selection.home[i]?.imageUrl);
+      project.input.addEventListener("change", () => updateImages());
+      image.input.addEventListener("change", () => { preview.src = image.input.value; preview.hidden = !image.input.value; });
+      return { project: project.input, image: image.input };
+    });
+
+    const worksInputs = Array.from({ length: 6 }, (_, i) => {
+      const { input, wrapper } = select(`Projeto ${i + 1}`, projectOptions);
+      input.value = selection.works[i] ?? "";
+      works.append(wrapper);
+      return input;
+    });
+
+    form.hidden = false;
+    status.textContent = "";
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const payload: PortfolioSelection = {
+        home: homeInputs.map(({ project, image }) => ({ projectId: project.value, imageUrl: image.value })),
+        works: worksInputs.map(input => input.value),
+      };
+      if (new Set([...payload.home.map(slot => slot.projectId), ...payload.works]).size !== 12) {
+        status.textContent = "Selecione 12 projetos diferentes.";
+        return;
+      }
+      const button = form.querySelector<HTMLButtonElement>("button")!;
+      button.disabled = true;
+      status.textContent = "Salvando…";
+      try {
+        const { error } = await db.from("site_settings").update({ portfolio_selection: payload }).eq("id", true).select("id").single();
+        status.textContent = error ? `Erro ao salvar: ${error.message}` : "Seleção salva.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+  load().catch(error => { status.textContent = `Erro ao carregar a curadoria: ${error.message}`; });
+</script>
+<style is:global>
+  .curation { max-width: 900px; margin-inline: auto; }
+  .curation fieldset { margin: 18px 0; padding: 16px; border: 1px solid #888; border-radius: 8px; }
+  .curation label { display: grid; gap: 6px; margin-bottom: 12px; }
+  .curation select, .curation button { padding: 9px; border-radius: 5px; }
+  .curation-slot { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 120px; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .curation-slot img { width: 120px; aspect-ratio: 16/9; object-fit: cover; }
+  @media (max-width: 650px) { .curation-slot { grid-template-columns: 1fr; } }
+</style>
