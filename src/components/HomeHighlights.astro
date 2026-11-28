@@ -1,0 +1,101 @@
+---
+interface Props {
+  slides: { id: string; title: string; url: string }[];
+}
+
+const { slides } = Astro.props;
+---
+
+<section class="home-intro">
+  <h1>pedro.mrkz</h1>
+</section>
+{slides.map(({ id, title, url }, index) => (
+  <section class="home-slide">
+    <img
+      src={url}
+      alt={title}
+      loading={index === 0 ? "eager" : "lazy"}
+      decoding="async"
+    />
+    <button type="button" data-id={id} aria-label={`Ver projeto completo: ${title}`}>
+      Ver projeto completo
+    </button>
+  </section>
+))}
+
+<style>
+  .home-intro,
+  .home-slide {
+    min-height: 100svh;
+    margin: 0;
+  }
+
+  .home-intro {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: #f4f5f6;
+    color: #232323;
+  }
+
+  .home-intro h1 {
+    margin: 0;
+    padding: 0;
+    font: 800 clamp(2rem, 17vw, 19rem)/.9 "Barlow", sans-serif;
+    letter-spacing: -.065em;
+  }
+
+  .home-slide {
+    position: relative;
+    overflow: clip;
+    background: #f4f5f6;
+  }
+
+  .home-slide img {
+    display: block;
+    width: 100%;
+    height: 100svh;
+    object-fit: cover;
+  }
+
+  .home-slide button {
+    position: absolute;
+    inset: auto max(1rem, 4vw) max(1rem, 4vh) auto;
+    border: 1px solid #ffffffb3;
+    border-radius: 4px;
+    padding: .65rem 1rem;
+    background: #232323;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:has(main.highlight-home)) {
+      scroll-snap-type: y mandatory;
+    }
+
+    .home-intro, .home-slide {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    :global(main.highlight-home + footer) {
+      scroll-snap-align: end;
+    }
+
+
+    @supports (animation-timeline: view()) {
+      .home-slide img {
+        animation: come-into-focus linear both;
+        animation-timeline: view(block);
+        animation-range: cover 0% cover 100%;
+      }
+
+      @keyframes come-into-focus {
+        0%, 100% { filter: blur(42px); transform: scale(1.08); }
+        50% { filter: blur(0); transform: scale(1); }
+      }
+    }
+  }
+</style>

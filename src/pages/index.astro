@@ -1,4 +1,5 @@
 ---
+import HomeHighlights from "../components/HomeHighlights.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import { supabase } from "../lib/supabase";
 
@@ -22,15 +23,46 @@ const projectData = (projects ?? []).map((project) => {
   const media = (images ?? []).filter((image) => image.project_id === project.id).map((image) => ({ type: image.item_type === "text" ? "text" : "media", url: image.image_url ?? "", columns: image.grid_columns ?? 1, title: image.title ?? "", description: image.description ?? "" }));
   return { ...project, image: project.cover_image ?? media.find((item) => item.type === "media")?.url, media, tags: (projectTags ?? []).filter((item) => item.project_id === project.id).map((item) => tagNames.get(item.tag_id)).filter(Boolean), tools: (projectTools ?? []).filter((item) => item.project_id === project.id).map((item) => toolData.get(item.tool_id)).filter(Boolean) };
 });
+const showHighlights = Astro.url.pathname === "/" && !Astro.url.searchParams.has("projeto");
+const normalizeTitle = (title: string) => title.normalize("NFD")
+  .replace(/\p{Diacritic}/gu, "")
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, " ")
+  .trim();
+
+const selection = [
+  { title: "Desafio em movimento", position: 0 },
+  { title: "Vem extraordinar", position: 0 },
+  { title: "Anúncio Globalsat", position: 1 },
+  { title: "Vibe de vendas", position: 0 },
+  { title: "KVs Avulsos", position: 0 },
+  { title: "KVs Avulsos", position: -1 },
+];
+const slides = showHighlights ? selection.flatMap(({ title, position }) => {
+  const key = normalizeTitle(title);
+  const project = projectData.find((item) => normalizeTitle(item.title) === key)
+    ?? projectData.find((item) => normalizeTitle(item.title).includes(key));
+  if (!project) return [];
+
+  const galleryImages = project.media.filter(({ type, url }) =>
+    type === "media" && url && !/\/video\/upload\/|\.(mp4|webm|mov|ogv)(?:[?#]|$)/i.test(url)
+  );
+  const url = galleryImages.at(position)?.url;
+
+  return url ? [{ id: project.id, title: project.title, url }] : [];
+}) : [];
+
 ---
 <BaseLayout title={settings?.seo_title_pt || "Pedro Marques · Portfólio"} analyticsId="G-QSEVKF5DBS">
-  <header id="menu"><a class="brand" href="#trabalhos">PEDRO<span>.MRKZ</span></a><nav><a href="#trabalhos">Trabalhos</a><a href="#sobre">Sobre mim</a><a href="#experiencia">Experiência</a><a href="#contato">Contato</a></nav><div class="language-switch" aria-label="Idioma"><span aria-current="page">PT</span><a href="/en">EN</a></div><button id="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></button></header>
-  <main id="home">
+  <header id="menu"><a class="brand" href="/">PEDRO<span>.MRKZ</span></a><nav><a href={showHighlights ? "/works#trabalhos" : "#trabalhos"}>Trabalhos</a><a href={showHighlights ? "/works#sobre" : "#sobre"}>Sobre mim</a><a href={showHighlights ? "/works#experiencia" : "#experiencia"}>Experiência</a><a href="#contato">Contato</a></nav><div class="language-switch" aria-label="Idioma"><span aria-current="page">PT</span><a href="/en">EN</a></div><button id="menu-toggle" aria-label="Abrir menu"><span></span><span></span><span></span></button></header>
+  <main id="home" class:list={{ "highlight-home": showHighlights }}>
+    {showHighlights ? <HomeHighlights slides={slides} /> : <>
     <section id="trabalhos" class="works"><div class="filters">{fixedFilters.map((filter, index) => <button class:list={{ active: index === 0 }} data-filter={filter}>{filter}</button>)}<label><input id="search" placeholder="O que quer ver?" /><span>⌕</span></label></div><div id="gallery" class="gallery"></div></section>
     <section id="sobre" class="about-heading"><h2>SOBRE MIM <i>↙</i></h2></section>
     <section class="areas" aria-label="Áreas de atuação">{areas.map(([number, title, detail]) => <button class="area-card"><span>{number}<i>↙</i></span><strong>{title}</strong><em>{detail.split("|").map((line) => <Fragment>{line}<br /></Fragment>)}</em></button>)}</section>
     <section class="about"><div>{aboutParagraphs.map((paragraph) => <p>{paragraph}</p>)}</div><div class="about-portrait"><img src="/images/bg-aboutme.png" alt="Retrato de Pedro Marques" /></div></section>
     <section id="experiencia" class="experience"><h2>EXPERIÊNCIA <i>↙</i></h2><div class="experience-list">{(experiences ?? []).map((item) => <article><small class="experience-period">{item.current_job ? `${formatExperienceMonth(item.start_date)} - Atual` : `${formatExperienceMonth(item.start_date)} - ${formatExperienceMonth(item.end_date)}`}</small><div class="experience-content"><strong>{item.company}</strong><b>{item.position}</b><p>{item.description}</p></div></article>)}</div></section>
+    </>}
   </main>
   <footer id="contato"><h2>CONTATO <i>↙</i></h2><div>{settings?.whatsapp && <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`} target="_blank"><img src="/images/contact/whatsapp.png" alt="">{settings.whatsapp}</a>}{settings?.email && <a href={`mailto:${settings.email}`}><img src="/images/contact/email.png" alt="">{settings.email}</a>}{settings?.linkedin && <a href={settings.linkedin} target="_blank"><img src="/images/contact/linkedin.png" alt="">LinkedIn</a>}{settings?.behance && <a href={settings.behance} target="_blank"><img src="/images/contact/behance.png" alt="">Behance</a>}</div><small>Pedro Marques · Diretor de Arte · © 2026</small></footer>
   <dialog id="project-modal"><div class="modal-shell"><header><h2 id="modal-title"></h2><button id="close-modal" aria-label="Fechar">×</button></header><div id="modal-gallery"></div><section id="modal-details"></section></div></dialog>
@@ -43,8 +75,9 @@ const projectData = (projects ?? []).map((project) => {
   document.querySelector("#search")?.addEventListener("input", event => { query=event.target.value; render(); });
   const projectKey = project => project.slug || project.id;
   const openProject = project => { if(!project||!modal)return; document.querySelector("#modal-title").textContent=project.title; const media=project.media; const escapeHtml=value=>String(value||"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"})[char]); const asset=item => /\.(mp4|webm|mov)(\?|$)/i.test(item.url) ? `<video controls playsinline src="${item.url}"></video>` : `<img src="${item.url}" alt="${project.title}">`; const text=item=>`<section class="gallery-text">${item.title ? `<h3>${escapeHtml(item.title)}</h3>` : ""}${item.description ? `<p>${escapeHtml(item.description).replace(/\n/g,"<br>")}</p>` : ""}</section>`; const blocks=media.reduce((result,item)=>{if(item.type==="text"){result.push({type:"text",item});return result;}const columns=Math.min(4,Math.max(1,Number(item.columns)||1));const previous=result[result.length-1];if(columns>1&&previous?.type==="media"&&previous.columns===columns)previous.items.push(item);else result.push({type:"media",columns,items:[item]});return result;},[]); document.querySelector("#modal-gallery").innerHTML=blocks.length ? blocks.map(block=>block.type==="text" ? text(block.item) : block.columns===1 ? asset(block.items[0]) : `<div class="media-grid" style="--media-columns:${block.columns}">${block.items.map(asset).join("")}</div>`).join("") : `<p class="empty-modal-gallery">Este projeto ainda não possui imagens de galeria.</p>`; document.querySelector("#modal-details").innerHTML=`<div><h3>Descrição</h3><p>${project.description || "—"}</p></div><div><h3>Cliente</h3><p>${project.client || "—"}</p></div><div><h3>Palavras-chave</h3><div class="modal-tags">${project.tags.map(tag=>`<span>${tag}</span>`).join("") || "—"}</div></div><div><h3>Ferramentas utilizadas</h3><div class="modal-tools">${project.tools.map(tool=>`<div>${tool.iconUrl ? `<img src="${tool.iconUrl}" alt="">` : ""}<span>${tool.name}</span></div>`).join("") || "—"}</div></div>`; if (!modal.open) modal.showModal(); if (typeof window.gtag === "function") { const virtualPath = `/projeto/${encodeURIComponent(projectKey(project))}`; window.gtag("event", "view_project", { project_id: project.id, project_title: project.title, project_slug: projectKey(project), language: "pt" }); window.gtag("event", "page_view", { page_title: project.title, page_location: `${window.location.origin}${virtualPath}`, page_path: virtualPath }); } };
-  gallery?.addEventListener("click", event => { const id=event.target.closest("[data-id]")?.dataset.id; const project=projects.find(item=>item.id===id); if(!project)return; history.pushState({}, "", `/projeto/${encodeURIComponent(projectKey(project))}`); openProject(project); });
-  const clearProjectUrl = () => { if (location.pathname.startsWith("/projeto/")) history.replaceState({}, "", "/"); };
+  const pageUrl = location.pathname + location.hash;
+  document.querySelector("main")?.addEventListener("click", event => { const id=event.target.closest("[data-id]")?.dataset.id; const project=projects.find(item=>item.id===id); if(!project)return; history.pushState({}, "", `/projeto/${encodeURIComponent(projectKey(project))}`); openProject(project); });
+  const clearProjectUrl = () => { if (location.pathname.startsWith("/projeto/")) history.replaceState({}, "", pageUrl); };
   document.querySelector("#close-modal")?.addEventListener("click",()=>modal?.close()); modal?.addEventListener("click",e=>{if(e.target===modal)modal.close()}); modal?.addEventListener("close",clearProjectUrl);
   let lastY = scrollY;
   let smoothScrolling = false;
@@ -304,4 +337,8 @@ const projectData = (projects ?? []).map((project) => {
   @media (min-width:1681px) {
     #gallery { grid-template-columns:repeat(10, minmax(0, 1fr)) !important; }
   }
+</style>
+
+<style>
+  main.highlight-home { padding: 0; background: #f4f5f6; }
 </style>
