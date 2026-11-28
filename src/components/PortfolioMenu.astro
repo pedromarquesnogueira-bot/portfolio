@@ -45,7 +45,8 @@ const aboutUrl = english ? "/en/about/" : "/sobre-mim/";
     align-items: center;
     height: 62px;
     padding-inline: 24px;
-    background: var(--portfolio-paper);
+    --menu-background: color-mix(in srgb, var(--portfolio-paper) 90%, transparent);
+    background: var(--menu-background);
     border-bottom: 1px solid var(--portfolio-cloud);
     transition: transform .35s;
   }
@@ -64,7 +65,7 @@ const aboutUrl = english ? "/en/about/" : "/sobre-mim/";
     #menu.portfolio-menu { display: flex; justify-content: flex-start; height: 48px; }
     #menu.portfolio-menu nav { display: none; }
     #menu.portfolio-menu #menu-toggle { display: flex; position: absolute; right: 14px; width: 34px; height: 34px; border: 0; padding: 0; background: transparent; justify-content: center; align-items: center; color: var(--portfolio-black); }
-    #menu.portfolio-menu.open nav { display: grid; position: absolute; inset: 48px 0 auto; height: auto; gap: 4px; padding: 12px 18px; background: var(--portfolio-paper); border-bottom: 1px solid var(--portfolio-cloud); }
+    #menu.portfolio-menu.open nav { display: grid; position: absolute; inset: 48px 0 auto; height: auto; gap: 4px; padding: 12px 18px; background: var(--menu-background); border-bottom: 1px solid var(--portfolio-cloud); }
     #menu.portfolio-menu.open nav a { padding: 8px 0; }
     #menu.portfolio-menu .language-switch { position: static; transform: none; }
   }
