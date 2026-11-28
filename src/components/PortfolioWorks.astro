@@ -40,9 +40,9 @@ const explore = en ? "Explore the project" : "Explore o projeto";
   }
   .work-cover { display: block; width: 100%; padding: 0; aspect-ratio: 16/9; overflow: hidden; border: 0; border-radius: 10px; background: var(--portfolio-paper); cursor: pointer; }
   .work-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .work-grid article:hover .work-cover img { transform: scale(1.03); }
+  @media (prefers-reduced-motion: no-preference) {
     .work-cover img { transition: transform 240ms ease; }
-    .work-grid article:hover .work-cover img { transform: scale(1.03); }
   }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .work-grid article h2 {
