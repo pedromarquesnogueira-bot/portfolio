@@ -56,6 +56,8 @@ const aboutUrl = english ? "/en/about/" : "/sobre-mim/";
   #menu.portfolio-menu nav a,
   #menu.portfolio-menu .language-switch a { color: var(--portfolio-black); text-decoration: none; }
   #menu.portfolio-menu nav a { font: 600 13px "Geist", Arial, sans-serif; text-transform: uppercase; }
+  #menu.portfolio-menu :is(nav, .language-switch) a:is(:hover, :focus-visible),
+  #menu.portfolio-menu #menu-toggle:is(:hover, :focus-visible) { color: var(--portfolio-orange); }
   #menu.portfolio-menu nav a::after { background: currentColor; height: 1px; }
   #menu.portfolio-menu .language-switch { grid-column: 3; justify-self: end; margin: 0; }
   #menu.portfolio-menu .language-switch span { color: var(--portfolio-black); }
