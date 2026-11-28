@@ -60,7 +60,17 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       pending = true;
       requestAnimationFrame(paint);
     }
-    addEventListener('scroll', schedule, {passive:true});
+    let scrollIdleTimer;
+    function markScrolling() {
+      main.classList.add("home-scrolling");
+      clearTimeout(scrollIdleTimer);
+      scrollIdleTimer = setTimeout(() => main.classList.remove("home-scrolling"), 220);
+    }
+
+    addEventListener('scroll', () => {
+      markScrolling();
+      schedule();
+    }, { passive: true });
     addEventListener('resize', schedule);
     paint();
 
@@ -80,6 +90,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
         .reduce((nearest, stop) => Math.abs(stop - position) < Math.abs(nearest - position) ? stop : nearest);
       wheelGesture = undefined;
       if (!document.querySelector('dialog[open]')) {
+        markScrolling();
         scrollTo({ top: destination, behavior: 'smooth' });
       }
       scrollRoot.classList.remove('wheel-gesture');
@@ -91,6 +102,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
           event.ctrlKey || event.metaKey || !event.deltaY ||
           Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.cancelable) return;
       event.preventDefault();
+      markScrolling();
 
       const delta = event.deltaY * (mode === 1 ? 40 : mode === 2 ? scrollRoot.clientHeight : 1);
       const magnitude = Math.abs(delta);
@@ -187,6 +199,11 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
+  }
+
+  :global(main.home-scrolling) .home-slide button {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .home-slide button:hover, .home-slide button:focus-visible { background: #f4f5f6; }
