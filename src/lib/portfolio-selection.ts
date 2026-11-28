@@ -59,9 +59,13 @@ export function selectPortfolio<T extends Project>(projects: T[], saved?: Portfo
   const extras = Array.from(new Map(extraPool.filter(project => !used.has(project.id)).map(project => [project.id, project])).values()).slice(0, 6);
   const works = [...home, ...extras];
 
-  if (!saved && preferred && extras.includes(preferred) && works.length > 1) {
-    works.splice(works.indexOf(preferred), 1);
-    works.splice(1, 0, preferred);
+  if (!saved) {
+    const referenceOrder = ["Desafio em movimento", "Prêmio Reclame Aqui", "Vem extraordinar", "Anúncio Globalsat"];
+    const first = referenceOrder.flatMap(title => {
+      const project = findByTitle(title);
+      return project && works.includes(project) ? [project] : [];
+    });
+    works.splice(0, works.length, ...first, ...works.filter(project => !first.includes(project)));
   }
   return { slides, works, selection: {
     home: slides.map(slide => ({ projectId: slide.id, imageUrl: slide.url })),
