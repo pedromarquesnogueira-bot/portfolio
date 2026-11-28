@@ -29,14 +29,12 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
   const main = document.querySelector("main.highlight-home");
   if (main) {
     const artPanels = [...main.querySelectorAll(".home-intro, .home-slide")];
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const footer = document.querySelector("#contato");
     const smoothstep = (progress) => progress ** 2 * (3 - 2 * progress);
     const clamp = (value) => Math.min(1, Math.max(0, value));
     let pending = false;
     function paint() {
       pending = false;
-      if (motion.matches) return;
       let incomingProgress = 0;
       for (const panel of artPanels) {
         const { top, height } = panel.getBoundingClientRect();
@@ -81,7 +79,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       const destination = gesture.destination ?? gesture.stops.slice(gesture.first, gesture.last + 1)
         .reduce((nearest, stop) => Math.abs(stop - position) < Math.abs(nearest - position) ? stop : nearest);
       wheelGesture = undefined;
-      if (!motion.matches && !document.querySelector('dialog[open]')) {
+      if (!document.querySelector('dialog[open]')) {
         scrollTo({ top: destination, behavior: 'smooth' });
       }
       scrollRoot.classList.remove('wheel-gesture');
@@ -89,7 +87,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 
     addEventListener('wheel', (event) => {
       const mode = event.deltaMode;
-      if (motion.matches || document.querySelector('dialog[open], #menu.open') ||
+      if (document.querySelector('dialog[open], #menu.open') ||
           event.ctrlKey || event.metaKey || !event.deltaY ||
           Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.cancelable) return;
       event.preventDefault();
@@ -137,12 +135,6 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), 200);
     }, { passive: false });
 
-    motion.addEventListener('change', () => {
-      if (wheelGesture) clearTimeout(wheelGesture.finishTimer);
-      wheelGesture = undefined;
-      scrollRoot.classList.remove('wheel-gesture');
-      schedule();
-    });
   }
 </script>
 
@@ -199,49 +191,52 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 
   .home-slide button:hover, .home-slide button:focus-visible { background: #f4f5f6; }
 
+  :global(html:has(main.highlight-home)) {
+    scroll-snap-type: y mandatory;
+  }
+
+  :global(html.wheel-gesture:has(main.highlight-home)) {
+    scroll-snap-type: none;
+  }
+
+  .home-intro, .home-slide {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  :global(main.highlight-home + footer) {
+    scroll-snap-align: end;
+  }
+
+
+  :global(main.highlight-home) {
+    isolation: isolate;
+  }
+
+  :global(main.highlight-home)::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    backdrop-filter: blur(var(--seam-blur, 0px));
+  }
+
+  .home-slide img {
+    filter: blur(var(--blur, 0px));
+    scale: var(--scale, 1);
+  }
+
+  .home-intro h1 {
+    position: relative;
+    z-index: 2;
+    opacity: var(--caption, 1);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    :global(html:has(main.highlight-home)) {
-      scroll-snap-type: y mandatory;
-    }
-
-    :global(html.wheel-gesture:has(main.highlight-home)) {
-      scroll-snap-type: none;
-    }
-
-    .home-intro, .home-slide {
-      scroll-snap-align: start;
-      scroll-snap-stop: always;
-    }
-
-    :global(main.highlight-home + footer) {
-      scroll-snap-align: end;
-    }
-
-
-    :global(main.highlight-home) {
-      isolation: isolate;
-    }
-
-    :global(main.highlight-home)::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: 1;
-      pointer-events: none;
-      backdrop-filter: blur(var(--seam-blur, 0px));
-    }
-
     .home-slide img {
-      filter: blur(var(--blur, 0px));
-      scale: var(--scale, 1);
       transition: filter var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1),
                   scale var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1);
-    }
-
-    .home-intro h1 {
-      position: relative;
-      z-index: 2;
-      opacity: var(--caption, 1);
     }
   }
 </style>
