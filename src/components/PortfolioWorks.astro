@@ -20,7 +20,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
         <h2>{project.title}</h2>
         {project.client && <strong>{project.client}</strong>}
         {project.tags.some(Boolean)
-          ? <p>{project.tags.filter(Boolean).join(" · ")}</p>
+          ? <p class="work-categories">{project.tags.filter(Boolean).join(" · ")}</p>
           : project.description && <p class="work-summary">{project.description}</p>}
         <button class="work-explore" type="button" data-id={project.id} aria-label={`${explore}: ${project.title}`}>{explore}</button>
       </article>
@@ -46,7 +46,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
   }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .work-grid article h2 {
-    margin: 10px var(--work-card-inset) 8px;
+    margin: 10px var(--work-card-inset) 4px;
     border-bottom: 0 !important;
     font-size: clamp(25px, 3.3vw, 49px);
     font-weight: 300;
@@ -64,6 +64,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
     margin-bottom: 16px;
     font-size: var(--work-caption-size);
   }
+  .work-categories { color: #6b6b6b; }
   p.work-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-transform: none; }
   .work-explore {
     display: block;
