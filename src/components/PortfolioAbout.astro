@@ -44,15 +44,15 @@ function period(value?: string | null) {
   <PortfolioFooter settings={settings} lang={lang} />
 </BaseLayout>
 <style>
-  .profile { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 1.7vw, 26px); overflow: hidden; background: #f1f2f3; color: #171511; padding: 100px clamp(16px, 2.25vw, 36px) 48px; font-family: "Geist", Arial, sans-serif; }
-  h1, h2 { margin: 0 0 32px; border-bottom: 1px solid #cdd0d1; font-size: clamp(28px, 2.8vw, 44px); line-height: 1.2; color: #ad5700; }
-  .heading-arrow { width: .72em; height: .72em; vertical-align: -.04em; color: #171511; }
+  .profile { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 1.7vw, 26px); overflow: hidden; background: var(--portfolio-paper); color: var(--portfolio-black); padding: 100px clamp(16px, 2.25vw, 36px) 48px; font-family: "Geist", Arial, sans-serif; }
+  h1, h2 { margin: 0 0 32px; border-bottom: 1px solid var(--portfolio-cloud); font-size: clamp(28px, 2.8vw, 44px); line-height: 1.2; color: var(--portfolio-rust); }
+  .heading-arrow { width: .72em; height: .72em; vertical-align: -.04em; color: var(--portfolio-black); }
   p { margin: 0 0 1.2em; max-width: 75ch; line-height: 1.55; white-space: pre-line; }
   .portrait { position: absolute; pointer-events: none; bottom: 0; left: 0; width: 60%; aspect-ratio: 1.25; }
   .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
   .profile-bio > p, .profile-bio > h1, .profile-experiences { position: relative; z-index: 1; }
   article { padding: clamp(16px, 1.7vw, 26px); margin-bottom: 14px; background: #fff; border-radius: 18px; }
-  article h3 { margin: 2px 0 6px; border-bottom: 1px solid #cdd0d1; padding-bottom: 5px; font-size: clamp(19px, 1.7vw, 26px); line-height: 1.1; }
+  article h3 { margin: 2px 0 6px; border-bottom: 1px solid var(--portfolio-cloud); padding-bottom: 5px; font-size: clamp(19px, 1.7vw, 26px); line-height: 1.1; }
   article small { font-weight: 750; }
   article strong { display: block; font-weight: 450; margin-bottom: .75em; }
   article p { margin: 0; }

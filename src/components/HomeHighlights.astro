@@ -10,7 +10,10 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 
 <section class="home-intro">
   <img class="home-intro-image" src="/images/home-header.jpg" alt="" width="1920" height="1365" fetchpriority="high" />
-  <h1>pedro.<span>mrkz</span></h1>
+  <div class="home-intro-title">
+    <h1>PEDRO.<strong>MRKZ</strong></h1>
+    <p>{lang === "en" ? "Art Director" : "Diretor de arte"}</p>
+  </div>
 </section>
 {slides.map(({ id, title, url }, index) => (
   <section class="home-slide">
@@ -158,38 +161,10 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     margin: 0;
   }
 
-  .home-intro {
-    position: relative;
-    display: grid;
-    place-items: center;
-    overflow: clip;
-    background: #f4f5f6;
-    color: #fff;
-  }
-
-  .home-intro-image {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-  }
-
-  .home-intro h1 {
-    margin: 0;
-    padding: 0;
-    font: 800 clamp(2rem, 17vw, 19rem)/.9 "Geist", sans-serif;
-    letter-spacing: -.065em;
-    text-shadow: 0 2px 10px #0006;
-  }
-
-  .home-intro h1 span { color: #ff9500; }
-
   .home-slide {
     position: relative;
     overflow: clip;
-    background: #f4f5f6;
+    background: var(--portfolio-paper);
   }
 
   .home-slide img {
@@ -207,8 +182,8 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     border: 1px solid #ffffff90;
     border-radius: 5px;
     padding: .7rem 1rem;
-    background: #f4f5f6a6;
-    color: #171717;
+    background: color-mix(in srgb, var(--portfolio-paper) 65%, transparent);
+    color: var(--portfolio-black);
     font: 500 12px/1.2 "Geist", Arial, sans-serif;
     text-transform: uppercase;
     white-space: nowrap;
@@ -223,7 +198,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     pointer-events: none;
   }
 
-  .home-slide button:hover, .home-slide button:focus-visible { background: #f4f5f6; }
+  .home-slide button:hover, .home-slide button:focus-visible { background: var(--portfolio-paper); }
 
   :global(html:has(main.highlight-home)) {
     scroll-snap-type: y mandatory;
@@ -262,17 +237,61 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     scale: var(--scale, 1);
   }
 
-  .home-intro h1 {
-    position: relative;
-    z-index: 2;
-    opacity: var(--caption, 1);
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     .home-intro-image,
     .home-slide img {
       transition: filter var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1),
                   scale var(--finish-duration, 0ms) cubic-bezier(.2, .75, .3, 1);
     }
+  }
+</style>
+
+<style is:inline>
+  .home-intro {
+    position: relative;
+    display: grid;
+    min-height: 100svh;
+    place-items: center;
+    overflow: clip;
+    background: var(--portfolio-paper, #f3f4f5);
+  }
+
+  .home-intro-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .home-intro-title {
+    position: relative;
+    z-index: 2;
+    padding-inline: 1rem;
+    text-align: center;
+    opacity: var(--caption, 1);
+    text-shadow: 0 2px 10px #100c0870;
+  }
+
+  .home-intro-title h1 {
+    margin: 0;
+    color: var(--portfolio-paper, #f3f4f5);
+    font: 100 clamp(2rem, 10.6vw, 12rem)/.95 "Geist", sans-serif;
+    letter-spacing: -.05em;
+    white-space: nowrap;
+  }
+
+  .home-intro-title strong {
+    color: var(--portfolio-orange, #ff9408);
+    font-weight: 700;
+  }
+
+  .home-intro-title p {
+    margin: .8em 0 0;
+    color: var(--portfolio-orange, #ff9408);
+    font: 200 clamp(.85rem, 2.1vw, 2rem)/1.2 "Geist", sans-serif;
+    letter-spacing: .35em;
+    text-indent: .35em;
   }
 </style>

@@ -1,4 +1,12 @@
 :root {
+  /* Portfolio palette */
+  --portfolio-orange: #ff9408;
+  --portfolio-black: #100c08;
+  --portfolio-paper: #f3f4f5;
+  --portfolio-cloud: #dbe0e1;
+  --portfolio-rust: #ca3f16;
+  --portfolio-burgundy: #95122c;
+
   /* Colors */
   --color-bg: #232323;
   --color-surface: #252525;
