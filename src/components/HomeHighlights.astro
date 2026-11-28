@@ -23,6 +23,79 @@ const { slides } = Astro.props;
   </section>
 ))}
 
+<script>
+  const root = document.documentElement;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const panels = Array.from(document.querySelectorAll<HTMLElement>(".home-intro, .home-slide"));
+  const footer = document.querySelector<HTMLElement>("#contato");
+  let gesture: { start: number; end: number; distance: number; direction: number } | undefined;
+  let settleTimer = 0;
+  let frame = 0;
+
+  function settle() {
+    if (!gesture) return;
+    const { start, end, distance } = gesture;
+    const origin = window.scrollY;
+    const target = distance >= Math.abs(end - start) / 2 ? end : start;
+    const began = performance.now();
+
+    function animate(now: number) {
+      const progress = Math.min(1, (now - began) / 600);
+      const eased = 1 - (1 - progress) ** 3;
+      window.scrollTo({ top: origin + (target - origin) * eased, behavior: "instant" });
+      if (progress < 1) {
+        frame = requestAnimationFrame(animate);
+      } else {
+        frame = 0;
+        root.classList.remove("home-wheel-active");
+      }
+    }
+
+    gesture = undefined;
+    frame = requestAnimationFrame(animate);
+  }
+
+  window.addEventListener("wheel", (event) => {
+    if (motion.matches || event.ctrlKey || event.metaKey ||
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY ||
+        document.querySelector("dialog[open], #menu.open") ||
+        !event.cancelable) return;
+
+    if (frame) {
+      event.preventDefault();
+      return;
+    }
+
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+    if (!gesture) {
+      const y = window.scrollY;
+      const max = root.scrollHeight - root.clientHeight;
+      const stops = panels.map(panel => Math.min(max, panel.getBoundingClientRect().top + y));
+      if (footer && stops.at(-1) !== max) stops.push(max);
+      const direction = Math.sign(delta);
+      const end = direction > 0 ? stops.find(stop => stop > y + 2) : stops.findLast(stop => stop < y - 2);
+      if (end === undefined) return;
+      gesture = { start: y, end, distance: 0, direction };
+      root.classList.add("home-wheel-active");
+    }
+
+    event.preventDefault();
+    const length = Math.abs(gesture.end - gesture.start);
+    gesture.distance = Math.max(0, Math.min(length, gesture.distance + delta * gesture.direction));
+    window.scrollTo({ top: gesture.start + gesture.distance * gesture.direction, behavior: "instant" });
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(settle, 90);
+  }, { passive: false });
+
+  motion.addEventListener("change", () => {
+    window.clearTimeout(settleTimer);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    gesture = undefined;
+    root.classList.remove("home-wheel-active");
+  });
+</script>
+
 <style>
   .home-intro,
   .home-slide {
@@ -73,6 +146,10 @@ const { slides } = Astro.props;
   @media (prefers-reduced-motion: no-preference) {
     :global(html:has(main.highlight-home)) {
       scroll-snap-type: y mandatory;
+    }
+
+    :global(html.home-wheel-active:has(main.highlight-home)) {
+      scroll-snap-type: none;
     }
 
     .home-intro, .home-slide {
