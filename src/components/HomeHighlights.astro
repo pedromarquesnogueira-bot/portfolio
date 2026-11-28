@@ -199,10 +199,13 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
+    opacity: 1;
+    transition: opacity 180ms ease-out;
   }
 
   :global(main.home-scrolling) .home-slide button {
     opacity: 0;
+    transition-duration: 110ms;
     pointer-events: none;
   }
 
