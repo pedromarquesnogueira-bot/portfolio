@@ -1,0 +1,31 @@
+---
+import ArrowDownLeft from "../assets/icons/lucide/arrow-down-left.svg";
+
+interface Props {
+  as?: "h1" | "h2";
+  id?: string;
+}
+
+const { as: Heading = "h1", id } = Astro.props;
+---
+<Heading id={id} class="portfolio-section-heading">
+  <slot /> <ArrowDownLeft class="heading-arrow" aria-hidden="true" />
+</Heading>
+
+<style>
+  .portfolio-section-heading {
+    margin: 0 0 32px;
+    border-bottom: 1px solid var(--portfolio-divider-color);
+    color: var(--portfolio-orange);
+    font-size: var(--portfolio-section-title-size);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .heading-arrow {
+    width: .72em;
+    height: .72em;
+    vertical-align: -.04em;
+    color: var(--portfolio-black);
+  }
+</style>

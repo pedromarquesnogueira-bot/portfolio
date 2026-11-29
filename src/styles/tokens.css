@@ -18,6 +18,7 @@
   --color-primary-hover: #d2e047;
 
   --portfolio-menu-height: 62px;
+  --portfolio-divider-color: color-mix(in srgb, var(--portfolio-cloud) 86%, var(--portfolio-black));
   --portfolio-section-title-size: clamp(22px, 2.2vw, 32px);
 
   /* Spacing */

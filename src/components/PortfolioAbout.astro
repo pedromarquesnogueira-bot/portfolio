@@ -1,5 +1,5 @@
 ---
-import ArrowDownLeft from "../assets/icons/lucide/arrow-down-left.svg";
+import PortfolioSectionHeading from "./PortfolioSectionHeading.astro";
 import BaseLayout from "@layouts/BaseLayout.astro";
 import PortfolioMenu from "./PortfolioMenu.astro";
 import PortfolioFooter from "./PortfolioFooter.astro";
@@ -25,12 +25,12 @@ function period(value?: string | null) {
   <PortfolioMenu lang={lang} />
   <main class="profile">
     <section class="profile-bio">
-      <h1>{title} <ArrowDownLeft class="heading-arrow" aria-hidden="true" /></h1>
+      <PortfolioSectionHeading>{title}</PortfolioSectionHeading>
       {String(bio ?? "").split(/\r?\n\s*\r?\n/).filter(Boolean).map(text => <p>{text}</p>)}
       <div class="portrait"><img src="/images/bg-aboutme.png" alt={en ? "Portrait of Pedro Marques" : "Retrato de Pedro Marques"} /></div>
     </section>
     <section class="profile-experiences" id="experiencia">
-      <h2>{en ? "Experience" : "Experiência"} <ArrowDownLeft class="heading-arrow" aria-hidden="true" /></h2>
+      <PortfolioSectionHeading as="h2">{en ? "Experience" : "Experiência"}</PortfolioSectionHeading>
       {(experiences ?? []).map(item => (
         <article>
           <small>{period(item.start_date)} – {item.current_job ? (en ? "Present" : "Atual") : period(item.end_date)}</small>
@@ -45,12 +45,10 @@ function period(value?: string | null) {
 </BaseLayout>
 <style>
   .profile { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(18px, 1.7vw, 26px); overflow: hidden; background: var(--portfolio-cloud); color: var(--portfolio-black); padding: 100px clamp(16px, 2.25vw, 36px) 48px; font-family: "Geist", Arial, sans-serif; }
-  h1, h2 { margin: 0 0 32px; border-bottom: 1px solid var(--portfolio-cloud); font-size: clamp(28px, 2.8vw, 44px); line-height: 1.2; color: var(--portfolio-rust); }
-  .heading-arrow { width: .72em; height: .72em; vertical-align: -.04em; color: var(--portfolio-black); }
   p { margin: 0 0 1.2em; max-width: 75ch; line-height: 1.55; white-space: pre-line; }
   .portrait { position: absolute; pointer-events: none; bottom: 0; left: 0; width: 60%; aspect-ratio: 1.25; }
   .portrait img { width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
-  .profile-bio > p, .profile-bio > h1, .profile-experiences { position: relative; z-index: 1; }
+  .profile-bio > p, .profile-bio > :global(h1), .profile-experiences { position: relative; z-index: 1; }
   article { padding: clamp(16px, 1.7vw, 26px); margin-bottom: 14px; background: #fff; border-radius: 18px; }
   article h3 { margin: 2px 0 6px; border-bottom: 1px solid var(--portfolio-cloud); padding-bottom: 5px; font-size: clamp(19px, 1.7vw, 26px); line-height: 1.1; }
   article small { font-weight: 750; }

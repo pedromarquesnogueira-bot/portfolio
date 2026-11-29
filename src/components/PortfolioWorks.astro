@@ -1,5 +1,5 @@
 ---
-import ArrowDownLeft from "../assets/icons/lucide/arrow-down-left.svg";
+import PortfolioSectionHeading from "./PortfolioSectionHeading.astro";
 import ArrowUpRight from "../assets/icons/lucide/arrow-up-right.svg";
 interface Props {
   projects: { id: string; title: string; image?: string; client?: string | null; description?: string | null; tags: (string | undefined)[] }[];
@@ -11,9 +11,9 @@ const en = lang === "en";
 const explore = en ? "Explore the project" : "Explore o projeto";
 ---
 <section id="trabalhos" class="selected-work" aria-labelledby="selected-work-title">
-  <h1 id="selected-work-title" class="work-heading">
-    {en ? "Selected work" : "Trabalhos selecionados"} <ArrowDownLeft class="heading-arrow" aria-hidden="true" />
-  </h1>
+  <PortfolioSectionHeading id="selected-work-title">
+    {en ? "Selected work" : "Trabalhos selecionados"}
+  </PortfolioSectionHeading>
   <div class="work-grid">
     {projects.map(project => (
       <article>
@@ -32,7 +32,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
   {behance && <a class="more-work" href={behance}>{en ? "Explore more work on Behance" : "Explore mais trabalhos no Behance"} <ArrowUpRight class="more-work-arrow" aria-hidden="true" /></a>}
 </section>
 <style>
-  .selected-work { --work-divider-color: color-mix(in srgb, var(--portfolio-cloud) 86%, var(--portfolio-black)); padding: 102px clamp(16px, 2.25vw, 36px) clamp(60px, 9vw, 140px); background: var(--portfolio-cloud); color: var(--portfolio-black); font-family: "Geist", Arial, sans-serif; }
+  .selected-work { padding: 102px clamp(16px, 2.25vw, 36px) clamp(60px, 9vw, 140px); background: var(--portfolio-cloud); color: var(--portfolio-black); font-family: "Geist", Arial, sans-serif; }
   .work-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px clamp(16px, 1.7vw, 26px); }
   .work-grid article {
     --work-caption-size: clamp(10px, .8vw, 12px);
@@ -47,14 +47,6 @@ const explore = en ? "Explore the project" : "Explore o projeto";
   @media (prefers-reduced-motion: no-preference) {
     .work-cover img { transition: transform 240ms ease; }
   }
-  .work-heading {
-    margin: 0 0 32px;
-    border-bottom: 1px solid var(--work-divider-color);
-    color: var(--portfolio-orange);
-    font-size: var(--portfolio-section-title-size);
-    line-height: 1.2;
-  }
-  .heading-arrow { width: .72em; height: .72em; vertical-align: -.04em; color: var(--portfolio-black); }
   .work-grid article h2 {
     margin: 10px var(--work-card-inset) 4px;
     border-bottom: 0 !important;
@@ -82,7 +74,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
     margin: auto var(--work-card-inset) 0;
     padding: 8px 0 12px;
     border: 0;
-    border-top: 1px solid var(--work-divider-color);
+    border-top: 1px solid var(--portfolio-divider-color);
     background: none;
     color: var(--portfolio-orange);
     font-size: var(--work-caption-size);
