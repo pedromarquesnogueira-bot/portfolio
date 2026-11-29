@@ -31,7 +31,7 @@ const links = [
       <ul>
         {links.map(({ icon, href, label, name }) => href && (
           <li>
-            <a href={href} aria-label={`${name}: ${label}`}>
+            <a href={href} data-analytics-click={icon} aria-label={`${name}: ${label}`}>
               <img class="contact-icon" src={`/images/contact/${icon}.png`} alt="" width="66" height="66" loading="lazy" decoding="async" />
               <span>{label}</span>
             </a>

@@ -1,13 +1,14 @@
 ---
 import "../styles/global.css";
+import PortfolioAnalytics from "../components/PortfolioAnalytics.astro";
 
 interface Props {
   title?: string;
-  analyticsId?: string;
+  analytics?: boolean;
   lang?: string;
 }
 
-const { title = "Pedro Marques", analyticsId, lang = "pt-BR" } = Astro.props;
+const { title = "Pedro Marques", analytics = false, lang = "pt-BR" } = Astro.props;
 ---
 
 <!DOCTYPE html>
@@ -17,63 +18,10 @@ const { title = "Pedro Marques", analyticsId, lang = "pt-BR" } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/images/favicon.png" />
     <title>{title}</title>
+    {analytics && <PortfolioAnalytics />}
   </head>
 
   <body>
     <slot />
-    {analyticsId && <aside id="analytics-consent" hidden role="dialog" aria-label="Preferências de cookies">
-      <p>Usamos cookies analíticos para entender como o portfólio é utilizado.</p>
-      <div>
-        <button type="button" data-analytics-consent="denied">Recusar</button>
-        <button type="button" data-analytics-consent="granted">Aceitar</button>
-      </div>
-    </aside>}
   </body>
 </html>
-
-{analyticsId && <script define:vars={{ analyticsId }}>
-  const consentKey = "pedro-marques-analytics-consent";
-  const consentBanner = document.querySelector("#analytics-consent");
-
-  const startAnalytics = () => {
-    if (document.querySelector("script[data-google-analytics]")) return;
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${analyticsId}`;
-    script.dataset.googleAnalytics = "true";
-    document.head.append(script);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
-    window.gtag("js", new Date());
-    window.gtag("config", analyticsId, { anonymize_ip: true });
-  };
-
-  const savedConsent = localStorage.getItem(consentKey);
-  if (savedConsent === "granted") startAnalytics();
-  if (!savedConsent && consentBanner) consentBanner.hidden = false;
-
-  document.querySelectorAll("[data-analytics-consent]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const consent = button.dataset.analyticsConsent;
-      localStorage.setItem(consentKey, consent || "denied");
-      if (consent === "granted") startAnalytics();
-      if (consentBanner) consentBanner.hidden = true;
-    });
-  });
-
-  document.addEventListener("click", (event) => {
-    if (localStorage.getItem(consentKey) !== "granted" || typeof window.gtag !== "function") return;
-    const element = event.target.closest("a, button, input[type=submit]");
-    if (!element) return;
-    const label = (element.getAttribute("aria-label") || element.textContent || element.getAttribute("href") || "ação").trim().slice(0, 100);
-    window.gtag("event", "portfolio_click", { element_label: label, element_type: element.tagName.toLowerCase() });
-  });
-</script>}
-
-<style>
-  #analytics-consent { position: fixed; z-index: 20; right: 18px; bottom: 18px; width: min(390px, calc(100% - 36px)); padding: 18px; border: 1px solid var(--portfolio-cloud); border-radius: 12px; background: var(--portfolio-black); color: var(--portfolio-paper); box-shadow: 0 12px 34px rgb(0 0 0 / .28); font: 14px/1.4 "Geist", Arial, sans-serif; }
-  #analytics-consent p { margin: 0 0 14px; }
-  #analytics-consent div { display: flex; justify-content: flex-end; gap: 8px; }
-  #analytics-consent button { border: 1px solid var(--portfolio-cloud); border-radius: 8px; background: transparent; color: inherit; padding: 8px 13px; font: inherit; cursor: pointer; }
-  #analytics-consent button:last-child { border-color: var(--portfolio-orange); background: var(--portfolio-orange); color: var(--portfolio-black); font-weight: 700; }
-</style>

@@ -29,7 +29,7 @@ const explore = en ? "Explore the project" : "Explore o projeto";
       </article>
     ))}
   </div>
-  {behance && <a class="more-work" href={behance}>{en ? "Explore more work on Behance" : "Explore mais trabalhos no Behance"} <ArrowUpRight class="more-work-arrow" aria-hidden="true" /></a>}
+  {behance && <a class="more-work" href={behance} data-analytics-click="behance">{en ? "Explore more work on Behance" : "Explore mais trabalhos no Behance"} <ArrowUpRight class="more-work-arrow" aria-hidden="true" /></a>}
 </section>
 <style>
   .selected-work { padding: 102px clamp(16px, 2.25vw, 36px) clamp(60px, 9vw, 140px); background: var(--portfolio-cloud); color: var(--portfolio-black); font-family: "Geist", Arial, sans-serif; }

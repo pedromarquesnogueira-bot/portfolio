@@ -21,7 +21,7 @@ function period(value?: string | null) {
   return match ? `${months[Number(match[2]) - 1]}.${match[1]}` : value || "";
 }
 ---
-<BaseLayout title={`${title} · Pedro Marques`} analyticsId="G-QSEVKF5DBS" lang={lang}>
+<BaseLayout title={`${title} · Pedro Marques`} analytics lang={lang}>
   <PortfolioMenu lang={lang} />
   <main class="profile">
     <section class="profile-bio">

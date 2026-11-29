@@ -1,0 +1,106 @@
+---
+import { umamiWebsiteId } from "../lib/portfolio-analytics";
+
+const campaignKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id"];
+const campaign = new URLSearchParams();
+for (const key of campaignKeys) {
+  const value = Astro.url.searchParams.get(key);
+  if (value && !value.includes("@")) campaign.set(key, value.slice(0, 120));
+}
+const pathname = Astro.url.pathname.replace(/^\/galeriaoculta\/?$/, "/galeriaoculta.html");
+const page = pathname + (campaign.size ? `?${campaign}` : "");
+---
+<meta name="portfolio-analytics" content={umamiWebsiteId} data-page={page} />
+
+<script>
+  type EventData = Record<string, string>;
+  type Tracker = {
+    track: {
+      (modify: (payload: Record<string, unknown>) => Record<string, unknown>): void;
+      (name: string, data: EventData): void;
+    };
+  };
+  type AnalyticsWindow = Window & {
+    umami?: Tracker;
+    preparePortfolioAnalytics?: (type: string, payload: Record<string, unknown>) => Record<string, unknown>;
+  };
+
+  const config = document.querySelector<HTMLMetaElement>('meta[name="portfolio-analytics"]');
+  const browser = navigator as Navigator & { globalPrivacyControl?: boolean };
+  const production = ["mrkz.com.br", "www.mrkz.com.br"].includes(location.hostname);
+  if (config?.content && production && !browser.globalPrivacyControl && browser.doNotTrack !== "1") {
+    const host = window as AnalyticsWindow;
+    const directProject = document.querySelector<HTMLDialogElement>('#project-modal[open][data-project-slug]');
+    const initialPage = new URL(config.dataset.page ?? location.pathname, location.origin);
+    if (directProject) initialPage.pathname = location.pathname;
+    const pagePath = initialPage.pathname;
+    const page = pagePath + initialPage.search;
+    const language = document.documentElement.lang.startsWith("en") ? "en" : "pt";
+    const pending: [string, EventData][] = [];
+
+    function record(name: string, data: EventData = {}) {
+      const eventData = { ...data, language };
+      if (host.umami) host.umami.track(name, eventData);
+      else pending.push([name, eventData]);
+    }
+
+    document.addEventListener("portfolio:project-opened", event => {
+      const { project_slug, project_title, entry } = (event as CustomEvent<EventData>).detail;
+      record("project_open", { project: project_slug, title: project_title, source: entry === "direct" ? "direct" : pagePath });
+    });
+
+    if (directProject?.dataset.projectSlug && directProject.dataset.projectTitle) {
+      record("project_open", {
+        project: directProject.dataset.projectSlug,
+        title: directProject.dataset.projectTitle,
+        source: "direct",
+      });
+    }
+
+    document.addEventListener("click", event => {
+      if (!(event.target instanceof Element)) return;
+      const target = event.target.closest<HTMLElement>("[data-analytics-click], [data-category]");
+      if (!target) return;
+      const channel = target.dataset.analyticsClick;
+      if (channel === "language") record("language_switch", { to: target.getAttribute("hreflang") ?? "" });
+      else if (channel && target.closest(".portfolio-footer, .more-work")) {
+        record("contact_click", { channel, placement: target.closest(".portfolio-footer") ? "footer" : "work" });
+      } else if (channel) record("navigation_click", { target: channel });
+      else record("gallery_filter", { category: target.dataset.category || "all" });
+    });
+
+    function trackScroll() {
+      if (document.querySelector("dialog[open]")) return;
+      const height = document.documentElement.scrollHeight;
+      if (height <= innerHeight || scrollY + innerHeight < height * .9) return;
+      record("scroll_90");
+      removeEventListener("scroll", trackScroll);
+    }
+    addEventListener("scroll", trackScroll, { passive: true });
+
+    host.preparePortfolioAnalytics = (_type, payload) => {
+      let referrer = "";
+      if (typeof payload.referrer === "string" && payload.referrer) {
+        try {
+          referrer = new URL(payload.referrer, location.origin).origin;
+        } catch {}
+      }
+      return { ...payload, url: page, referrer };
+    };
+
+    const script = document.createElement("script");
+    script.src = "https://cloud.umami.is/script.js";
+    script.async = true;
+    script.dataset.websiteId = config.content;
+    script.dataset.domains = "mrkz.com.br,www.mrkz.com.br";
+    script.dataset.autoPageview = "false";
+    script.dataset.performance = "true";
+    script.dataset.doNotTrack = "true";
+    script.dataset.beforeSend = "preparePortfolioAnalytics";
+    script.addEventListener("load", () => {
+      host.umami?.track(payload => ({ ...payload, url: page }));
+      for (const [name, data] of pending.splice(0)) host.umami?.track(name, data);
+    }, { once: true });
+    document.head.append(script);
+  }
+</script>
