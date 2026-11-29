@@ -85,7 +85,11 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 
     function panelStops() {
       const bottom = scrollRoot.scrollHeight - scrollRoot.clientHeight;
-      const stops = wheelStops.map(panel => Math.round(Math.min(bottom, scrollY + panel.getBoundingClientRect().top)));
+      const stops = wheelStops.map(panel => {
+        const margin = Number.parseFloat(getComputedStyle(panel).scrollMarginTop) || 0;
+        const top = scrollY + panel.getBoundingClientRect().top - margin;
+        return Math.round(Math.max(0, Math.min(bottom, top)));
+      });
       if (footer && bottom > stops[stops.length - 1]) stops.push(bottom);
       return stops;
     }

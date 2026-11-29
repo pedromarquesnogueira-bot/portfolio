@@ -17,6 +17,7 @@
   --color-primary: #e0ed65;
   --color-primary-hover: #d2e047;
 
+  --portfolio-menu-height: 62px;
   --portfolio-section-title-size: clamp(22px, 2.2vw, 32px);
 
   /* Spacing */
@@ -41,4 +42,8 @@
 
   /* Transition */
   --transition: 0.2s ease;
+}
+
+@media (max-width: 700px) {
+  :root { --portfolio-menu-height: 48px; }
 }
