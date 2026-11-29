@@ -1,5 +1,4 @@
 ---
-import MailIcon from "../assets/icons/lucide/mail.svg";
 interface Props {
   lang?: "pt" | "en";
   settings?: { whatsapp?: string | null; email?: string | null; linkedin?: string | null; behance?: string | null } | null;
@@ -12,88 +11,154 @@ const formattedPhone = phone?.replace(/^(?:55)?(\d{2})(\d{5})(\d{4})$/, "($1) $2
 const whatsappNumber = phone?.length === 11 ? `55${phone}` : phone;
 const links = [
   { icon: "whatsapp", href: whatsappNumber && `https://wa.me/${whatsappNumber}`, label: formattedPhone || whatsapp, name: "WhatsApp" },
-  { icon: "email", href: settings?.email && `mailto:${settings.email}`, label: settings?.email, name: "Email" },
   { icon: "linkedin", href: settings?.linkedin, label: settings?.linkedin?.replace(/^https?:\/\/(?:www\.)?linkedin\.com\/in\//i, ""), name: "LinkedIn" },
+  { icon: "email", href: settings?.email && `mailto:${settings.email}`, label: settings?.email, name: "Email" },
   { icon: "behance", href: settings?.behance, label: settings?.behance?.replace(/^https?:\/\/(?:www\.)?/i, ""), name: "Behance" },
 ];
 ---
 <footer id="contato" class="portfolio-footer">
   <div class="portfolio-footer-inner">
     <h2>{english ? "Contact" : "Contatos"}</h2>
-    <ul>
-      {links.map(({ icon, href, label, name }) => href && (
-        <li>
-          <a href={href} aria-label={`${name}: ${label}`}>
-            <span class="contact-icon" aria-hidden="true">
-              {icon === "email" ? <MailIcon width={18} height={18} /> : (
-                <img src={`/images/contact/${icon}.png`} alt="" width="18" height="18" />
-              )}
-            </span>
-            {label}
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="portfolio-footer-content">
+      <p class="footer-callout">
+        <strong>
+          <span>{english ? "LET’S" : "VAMOS"}</span>
+          {!english && <span>BATER UM</span>}
+          <span>{english ? "TALK?" : "PAPO?"}</span>
+        </strong>
+        <span>{english ? "SAY HI!" : "CHAMA AÍ!"}</span>
+      </p>
+      <ul>
+        {links.map(({ icon, href, label, name }) => href && (
+          <li>
+            <a href={href} aria-label={`${name}: ${label}`}>
+              <img class="contact-icon" src={`/images/contact/${icon}.png`} alt="" width="66" height="66" loading="lazy" decoding="async" />
+              <span>{label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
     <small>Pedro Marques · {english ? "Art Director" : "Diretor de Arte"} · © {new Date().getFullYear()}</small>
   </div>
 </footer>
+
 <style is:global>
   #contato.portfolio-footer {
-    padding: 26px 24px 16px !important;
-    background: var(--portfolio-black);
+    box-sizing: border-box;
+    display: grid;
+    min-height: 1080px;
+    padding: clamp(28px, 2.7vw, 52px) clamp(20px, 2.4vw, 46px) 40px !important;
+    background: var(--portfolio-black) url("/images/footer.jpg") center / cover no-repeat;
     color: var(--portfolio-paper);
+    font-family: "Geist", Arial, sans-serif;
   }
+
   #contato.portfolio-footer .portfolio-footer-inner {
-    display: block;
-    max-width: 1110px;
-    margin-inline: auto;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 0;
     padding: 0;
   }
+
   #contato.portfolio-footer h2 {
-    padding-bottom: .35em;
+    padding-bottom: .3em;
     margin: 0 !important;
     color: var(--portfolio-orange) !important;
     border-bottom: 1px solid var(--portfolio-cloud) !important;
     font: 700 var(--portfolio-section-title-size)/1.2 "Geist", Arial, sans-serif !important;
   }
+
   #contato.portfolio-footer h2::after { content: none; }
-  #contato.portfolio-footer ul {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 18px 24px;
-    list-style: none;
-    margin: 0;
-    padding: clamp(24px, 4.6vw, 62px) 0 0;
-  }
-  #contato.portfolio-footer a {
-    display: inline-flex;
+
+  #contato.portfolio-footer .portfolio-footer-content {
+    display: grid;
+    grid-template-columns: minmax(0, 37%) minmax(0, 1fr);
     align-items: center;
-    gap: 8px;
+    gap: 8.5%;
+    padding-bottom: 114px;
+  }
+
+  #contato.portfolio-footer .footer-callout {
+    margin: 0;
+    color: var(--portfolio-orange);
+    text-align: right;
+    font-size: clamp(44px, 5.1vw, 98px);
+    font-weight: 100;
+    line-height: 1;
+  }
+
+  #contato.portfolio-footer .footer-callout strong {
+    display: block;
+    color: var(--portfolio-paper);
+    font-weight: 700;
+  }
+
+  #contato.portfolio-footer .footer-callout span { display: block; }
+
+  #contato.portfolio-footer ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(24px, 3vw, 58px) clamp(16px, 2vw, 38px);
+    width: 100%;
+    max-width: 760px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  #contato.portfolio-footer a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(10px, 1vw, 20px);
     color: inherit;
     text-decoration: none;
-    font: 400 13px/1.3 "Geist", Arial, sans-serif !important;
+    overflow-wrap: anywhere;
+    font: 400 clamp(14px, 1.05vw, 20px)/1.3 "Geist", Arial, sans-serif !important;
   }
-  #contato.portfolio-footer a:hover { text-decoration: underline; }
+
+  #contato.portfolio-footer a:hover span,
+  #contato.portfolio-footer a:focus-visible span { text-decoration: underline; }
+
   #contato.portfolio-footer .contact-icon {
-    background: var(--portfolio-cloud);
-    color: var(--portfolio-black);
-    display: grid;
-    width: 24px;
-    height: 24px;
-    border-radius: 3px;
-    place-items: center;
+    display: block;
+    width: clamp(44px, 3.45vw, 66px);
+    height: clamp(44px, 3.45vw, 66px);
+    border-radius: 14%;
+    background: var(--portfolio-black);
   }
-  #contato.portfolio-footer .contact-icon img {
-    width: 18px;
-    height: 18px;
-    filter: brightness(0);
-  }
+
   #contato.portfolio-footer small {
     display: block;
-    margin-top: clamp(42px, 6.5vw, 94px) !important;
+    margin: 0 !important;
     color: inherit;
     text-align: center;
-    font: 400 10px/1.3 "Geist", Arial, sans-serif !important;
+    font: 400 14px/1.3 "Geist", Arial, sans-serif !important;
+  }
+
+  @media (max-width: 850px) {
+    #contato.portfolio-footer .portfolio-footer-content {
+      grid-template-columns: 1fr;
+      align-content: center;
+      gap: 52px;
+      padding-bottom: 60px;
+    }
+
+    #contato.portfolio-footer .footer-callout {
+      text-align: left;
+      font-size: clamp(46px, 9vw, 70px);
+    }
+  }
+
+  @media (max-width: 520px) {
+    #contato.portfolio-footer {
+      background-position: 53% center;
+    }
+
+    #contato.portfolio-footer ul {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
   }
 </style>
