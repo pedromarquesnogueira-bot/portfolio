@@ -1,5 +1,5 @@
 ---
-import { umamiWebsiteId } from "../lib/portfolio-analytics";
+import { umamiTrackerUrl, umamiWebsiteId } from "../lib/portfolio-analytics";
 
 const campaignKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id"];
 const campaign = new URLSearchParams();
@@ -10,7 +10,7 @@ for (const key of campaignKeys) {
 const pathname = Astro.url.pathname.replace(/^\/galeriaoculta\/?$/, "/galeriaoculta.html");
 const page = pathname + (campaign.size ? `?${campaign}` : "");
 ---
-<meta name="portfolio-analytics" content={umamiWebsiteId} data-page={page} />
+<meta name="portfolio-analytics" content={umamiWebsiteId} data-page={page} data-script={umamiTrackerUrl} />
 
 <script>
   type EventData = Record<string, string>;
@@ -28,7 +28,7 @@ const page = pathname + (campaign.size ? `?${campaign}` : "");
   const config = document.querySelector<HTMLMetaElement>('meta[name="portfolio-analytics"]');
   const browser = navigator as Navigator & { globalPrivacyControl?: boolean };
   const production = ["mrkz.com.br", "www.mrkz.com.br"].includes(location.hostname);
-  if (config?.content && production && !browser.globalPrivacyControl && browser.doNotTrack !== "1") {
+  if (config?.content && config.dataset.script && production && !browser.globalPrivacyControl && browser.doNotTrack !== "1") {
     const host = window as AnalyticsWindow;
     const directProject = document.querySelector<HTMLDialogElement>('#project-modal[open][data-project-slug]');
     const initialPage = new URL(config.dataset.page ?? location.pathname, location.origin);
@@ -89,7 +89,7 @@ const page = pathname + (campaign.size ? `?${campaign}` : "");
     };
 
     const script = document.createElement("script");
-    script.src = "https://cloud.umami.is/script.js";
+    script.src = config.dataset.script;
     script.async = true;
     script.dataset.websiteId = config.content;
     script.dataset.domains = "mrkz.com.br,www.mrkz.com.br";

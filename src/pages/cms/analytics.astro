@@ -1,26 +1,138 @@
 ---
 import CMSLayout from "@layouts/CMSLayout.astro";
-import { umamiDashboardUrl } from "../../lib/portfolio-analytics";
+import AnalyticsCharts from "@components/cms/AnalyticsCharts";
 ---
+
 <CMSLayout>
   <section class="analytics-page">
-    <h1>Analytics</h1>
-    <p>Acompanhe visitas, projetos abertos e cliques de contato no painel do Umami.</p>
-    <a href={umamiDashboardUrl} target="_blank" rel="noopener noreferrer">Abrir painel do Umami ↗</a>
+    <div class="heading">
+      <div>
+        <h1>ANALYTICS</h1>
+        <p>Acompanhe as visitas e o desempenho do site.</p>
+      </div>
+    </div>
+
+    <div class="notice" data-notice>Carregando os dados do Umami…</div>
+    <div class="dashboard" data-dashboard>
+      <div class="cards">
+        <article><span>VISITANTES AGORA</span><strong data-active>—</strong><small>Ativos nos últimos 5 minutos</small></article>
+        <article><span>VISITANTES HOJE</span><strong data-today>—</strong><small>Desde meia-noite</small></article>
+        <article><span>VISITANTES</span><strong data-total>—</strong><small>Últimos 30 dias</small></article>
+        <article><span>CLIQUES NOS CONTATOS</span><strong data-clicks>—</strong><small>Últimos 30 dias</small></article>
+        <article><span>NOVOS USUÁRIOS</span><strong data-new>—</strong><small>Sem visita identificada no período anterior</small></article>
+        <article><span>VISITANTES RECORRENTES</span><strong data-returning>—</strong><small>Voltaram ao site nos últimos 30 dias</small></article>
+        <article><span>VISUALIZAÇÕES DE PÁGINA</span><strong data-views>—</strong><small>Últimos 30 dias</small></article>
+        <article><span>SCROLL PROFUNDO</span><strong data-scroll>—</strong><small>Eventos de rolagem (90%)</small></article>
+        <article><span>SESSÕES</span><strong data-sessions>—</strong><small>Últimos 30 dias</small></article>
+      </div>
+      <AnalyticsCharts client:load />
+      <div class="reports" data-reports hidden>
+        <article><h2>CANAIS DE TRÁFEGO</h2><ul data-channels></ul></article>
+        <article><h2>PROJETOS MAIS ABERTOS</h2><ul data-projects></ul></article>
+        <article><h2>DOMÍNIOS DE ORIGEM</h2><ul data-sources></ul></article>
+        <article><h2>ORIGENS DOS LINKS MARCADOS</h2><ul data-campaigns></ul></article>
+        <article><h2>CLIQUES POR CONTATO</h2><ul data-contacts></ul></article>
+        <article><h2>PÁGINAS MAIS VISTAS</h2><ul data-pages></ul></article>
+        <article><h2>DISPOSITIVOS</h2><ul data-devices></ul></article>
+      </div>
+      <p class="updated" data-updated></p>
+    </div>
   </section>
 </CMSLayout>
 
+<script>
+  import { createClient } from "@supabase/supabase-js";
+  const supabase = createClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
+  const notice = document.querySelector<HTMLElement>("[data-notice]");
+  const set = (selector: string, value: number | string) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    if (element) element.textContent = new Intl.NumberFormat("pt-BR").format(Number(value));
+  };
+  const number = new Intl.NumberFormat("pt-BR");
+  const list = (selector: string, rows: { name: string; value: number }[]) => {
+    const container = document.querySelector(selector);
+    const items = rows.map(({ name, value }) => {
+      const item = document.createElement("li");
+      item.className = "metric-row";
+      const label = document.createElement("span");
+      label.textContent = name;
+      const count = document.createElement("b");
+      count.textContent = number.format(value);
+      item.append(label, count);
+      return item;
+    });
+    if (!items.length) {
+      const empty = document.createElement("li");
+      empty.className = "metric-row";
+      empty.textContent = "Sem dados no período.";
+      items.push(empty);
+    }
+    container?.replaceChildren(...items);
+  };
+
+  const load = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return;
+    const response = await fetch("/api/cms/analytics", { headers: { authorization: `Bearer ${session.access_token}` } });
+    const data = await response.json();
+    if (!response.ok || !data.configured) {
+      if (notice) notice.textContent = data.error ?? "A coleta do Umami ainda não foi conectada a este painel.";
+      return;
+    }
+    set("[data-active]", data.activeNow);
+    set("[data-today]", data.visitorsToday);
+    set("[data-total]", data.visitors30Days);
+    set("[data-clicks]", data.clickEvents);
+    set("[data-new]", data.newUsers);
+    set("[data-returning]", data.returningUsers);
+    set("[data-views]", data.pageViews);
+    set("[data-sessions]", data.sessions);
+    set("[data-scroll]", data.scrollEvents);
+    const chartsData = { visitsDaily: data.visitsDaily, projectViewsDaily: data.projectViewsDaily };
+    window.__analyticsData = chartsData;
+    window.dispatchEvent(new CustomEvent("analytics:data", { detail: chartsData }));
+    for (const name of ["channels", "projects", "sources", "campaigns", "contacts", "pages", "devices"]) {
+      list(`[data-${name}]`, data[name]);
+    }
+    document.querySelector<HTMLElement>("[data-reports]")!.hidden = false;
+    document.querySelector<HTMLElement>("[data-updated]")!.textContent = `Atualizado às ${new Date(data.updatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}.`;
+    if (notice) notice.hidden = true;
+  };
+  load().catch(() => { if (notice) notice.textContent = "Não foi possível carregar os dados agora."; });
+</script>
+
 <style>
-  .analytics-page { max-width: 1280px; padding-block: 20px; }
-  h1 { margin: 0; }
-  p { margin: 12px 0 22px; }
-  a {
-    display: inline-block;
-    border: 1px solid currentColor;
-    border-radius: 8px;
-    padding: 9px 14px;
-    color: inherit;
-    text-decoration: none;
-  }
-  a:hover { text-decoration: underline; }
+  .analytics-page { max-width: 1280px; padding: 20px 0; }
+  .heading { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:28px; }
+  h1 { margin: 0 0 20px; color: #e0ed65; font-size: 42px; }
+  p { margin: 0; color: #f7f5f2; font-size: 18px; }
+  .notice { border:1px solid #5c5c5c; border-radius:16px; color:#c7c4c0; padding:22px; font-size:16px; }
+  .notice:not([hidden]) { margin-bottom: 16px; }
+  .reports[hidden] { display: none; }
+  .cards { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:16px; }
+  .cards article, .reports article { background:#292929; border:1px solid #505050; border-radius:16px; padding:20px; }
+  .cards span, h2 { color:#c7c4c0; font-size:13px; font-weight:900; }
+  .cards strong { display:block; color:#e0ed65; font-size:38px; line-height:1; margin:14px 0 8px; }
+  .cards small { color:#c7c4c0; font-size:13px; }
+  .reports { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  :global(.charts-grid) { display:grid; grid-template-columns:1fr; gap:16px; margin-top:16px; }
+  :global(.chart-card) { min-width:0; background:#292929; border:1px solid #505050; border-radius:16px; padding:20px; }
+  :global(.chart-heading) { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:18px; }
+  :global(.chart-heading h2) { margin-bottom:8px; }
+  :global(.chart-heading p) { color:#c7c4c0; font-size:14px; }
+  :global(.chart-heading p strong) { color:#e0ed65; font-size:24px; margin-right:4px; }
+  :global(.legend) { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px 18px; color:#c7c4c0; font-size:12px; }
+  :global(.legend span), :global(.chart-tooltip span) { display:flex; align-items:center; gap:7px; }
+  :global(.dot) { width:8px; height:8px; border-radius:50%; background:#8a8a8a; }
+  :global(.dot.current) { background:#e0ed65; }
+  :global(.chart) { width:100%; height:280px; }
+  :global(.chart-tooltip) { display:grid; gap:7px; border:1px solid #5c5c5c; border-radius:10px; background:#1f1f1f; color:#f7f5f2; padding:10px 12px; font-size:12px; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+  h2 { margin:0 0 14px; font-size:16px; color:#f7f5f2; }
+  :global(.reports ul) { list-style:none; padding:0; margin:0; }
+  :global(.reports .metric-row) { display:flex; align-items:baseline; justify-content:space-between; gap:18px; border-top:1px solid #505050; color:#f7f5f2; padding:12px 0; font-size:15px; }
+  :global(.reports .metric-row span) { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  :global(.reports .metric-row b) { flex:0 0 auto; color:#e0ed65; white-space:nowrap; }
+  .updated { color:#aaa; font-size:13px; margin-top:14px; }
+  @media(max-width:900px) { .cards { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+  @media(max-width:600px) { .heading, .reports, :global(.chart-heading) { grid-template-columns:1fr; display:grid; } .cards { grid-template-columns:1fr; } :global(.legend) { justify-content:flex-start; } :global(.chart) { height:240px; } }
 </style>
