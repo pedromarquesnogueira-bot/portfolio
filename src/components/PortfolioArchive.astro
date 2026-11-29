@@ -1,0 +1,134 @@
+---
+interface Props {
+  projects: {
+    id: string;
+    title: string;
+    image?: string;
+    client?: string | null;
+    description?: string | null;
+    tags: (string | undefined)[];
+  }[];
+}
+
+const { projects } = Astro.props;
+const categories = ["Branding", "Design Digital", "Direção de Arte", "Design Editorial", "Comunicação Corporativa"];
+---
+<section class="archive" data-portfolio-archive aria-labelledby="archive-title">
+  <h1 id="archive-title">Galeria de projetos</h1>
+  <div class="archive-controls">
+    <div class="archive-filters" role="group" aria-label="Filtrar por categoria">
+      {["Todos", ...categories].map((category, index) => (
+        <button type="button" data-category={index ? category : ""} aria-pressed={index === 0}>{category}</button>
+      ))}
+    </div>
+    <input type="search" placeholder="O que quer ver?" aria-label="Buscar projetos" />
+  </div>
+  <div class="archive-grid">
+    {projects.map(project => (
+      <button
+        class="archive-card"
+        type="button"
+        data-id={project.id}
+        data-tags={JSON.stringify(project.tags)}
+        data-search={[project.title, project.client, project.description, ...project.tags].filter(Boolean).join(" ")}
+      >
+        {project.image && <img src={project.image} alt="" loading="lazy" decoding="async" />}
+        <span>{project.title}</span>
+      </button>
+    ))}
+  </div>
+  <p class="empty-gallery" role="status" hidden={projects.length > 0}>Nenhum projeto encontrado.</p>
+</section>
+
+<script>
+  const archive = document.querySelector("[data-portfolio-archive]");
+  if (archive) {
+    const filters = [...archive.querySelectorAll<HTMLButtonElement>("[data-category]")];
+    const search = archive.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const empty = archive.querySelector<HTMLElement>(".empty-gallery")!;
+    const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+    const cards = [...archive.querySelectorAll<HTMLButtonElement>(".archive-card")].map(element => ({
+      element,
+      tags: (JSON.parse(element.dataset.tags ?? "[]") as (string | null)[]).filter(Boolean).map(tag => normalize(tag ?? "")),
+      searchText: normalize(element.dataset.search ?? ""),
+    }));
+    let category = "";
+
+    function updateGallery() {
+      const query = normalize(search.value.trim());
+      for (const { element, tags, searchText } of cards) {
+        element.hidden = Boolean(category && !tags.includes(category)) || !searchText.includes(query);
+      }
+      empty.hidden = cards.some(({ element }) => !element.hidden);
+    }
+
+    for (const filter of filters) {
+      filter.addEventListener("click", () => {
+        category = normalize(filter.dataset.category ?? "");
+        for (const button of filters) button.setAttribute("aria-pressed", String(button === filter));
+        updateGallery();
+      });
+    }
+    search.addEventListener("input", updateGallery);
+    updateGallery();
+  }
+</script>
+
+<style>
+  .archive {
+    min-height: 65vh;
+    padding: calc(var(--portfolio-menu-height) + 28px) clamp(16px, 3.2vw, 60px) 64px;
+    background: #232323;
+    color: var(--portfolio-paper);
+  }
+
+  h1 { margin: 0 0 22px; font-size: clamp(24px, 3vw, 40px); }
+  .archive-controls, .archive-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .archive-controls { justify-content: center; margin-bottom: 28px; gap: 12px; }
+  .archive-filters { justify-content: center; }
+  .archive-filters button, input {
+    padding: 6px 12px;
+    border: 1px solid #777;
+    border-radius: 10px;
+  }
+  .archive-filters button { background: #232323; color: inherit; cursor: pointer; }
+  .archive-filters button:is([aria-pressed="true"], :hover) { background: #e0ed65; color: #171717; }
+  input { min-width: 0; max-width: 100%; background: #fff; color: #232323; }
+
+  .archive-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .archive-card {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: #352b2a;
+    color: #fff;
+    cursor: pointer;
+  }
+  .archive-card img { width: 100%; height: 100%; object-fit: cover; }
+  .archive-card span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 24px 12px 12px;
+    background: linear-gradient(transparent, rgb(0 0 0 / .86));
+    text-align: left;
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  [hidden] { display: none; }
+
+  @media (hover: hover) {
+    .archive-card:has(img) span { opacity: 0; }
+    .archive-card:has(img):is(:hover, :focus-visible) span { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .archive-card span { transition: opacity .25s ease; }
+  }
+  @media (min-width: 701px) { .archive-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1025px) { .archive-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1201px) { .archive-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  @media (min-width: 1681px) { .archive-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+</style>

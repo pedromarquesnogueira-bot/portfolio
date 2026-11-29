@@ -1,0 +1,6 @@
+---
+import Portfolio from "./index.astro";
+
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+---
+<Portfolio showArchive />

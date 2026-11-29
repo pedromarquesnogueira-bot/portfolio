@@ -1,6 +1,7 @@
 ---
 import CloseIcon from "../assets/icons/lucide/x.svg";
 import PortfolioWorks from "../components/PortfolioWorks.astro";
+import PortfolioArchive from "../components/PortfolioArchive.astro";
 import { selectPortfolio } from "../lib/portfolio-selection";
 import PortfolioMenu from "../components/PortfolioMenu.astro";
 import PortfolioFooter from "../components/PortfolioFooter.astro";
@@ -18,14 +19,18 @@ const projectData = (projects ?? []).map((project) => {
   return { ...project, image: project.cover_image ?? media.find((item) => item.type === "media")?.url, media, tags: (projectTags ?? []).filter((item) => item.project_id === project.id).map((item) => tagNames.get(item.tag_id)).filter(Boolean), tools: (projectTools ?? []).filter((item) => item.project_id === project.id).map((item) => toolData.get(item.tool_id)).filter(Boolean) };
 });
 
-const showHighlights = Astro.url.pathname === "/" && !Astro.url.searchParams.has("projeto");
+interface Props { showArchive?: boolean }
+const { showArchive = false } = Astro.props;
+const showHighlights = !showArchive && Astro.url.pathname === "/" && !Astro.url.searchParams.has("projeto");
 const { slides, works } = selectPortfolio(projectData, settings?.portfolio_selection);
 
 ---
-<BaseLayout title={settings?.seo_title_pt || "Pedro Marques · Portfólio"} analyticsId="G-QSEVKF5DBS">
+<BaseLayout title={showArchive ? "Galeria de projetos · Pedro Marques" : settings?.seo_title_pt || "Pedro Marques · Portfólio"} analyticsId="G-QSEVKF5DBS">
   <PortfolioMenu />
   <main id="home" class:list={{ "highlight-home": showHighlights }}>
-    {showHighlights
+    {showArchive
+      ? <PortfolioArchive projects={projectData} />
+      : showHighlights
       ? <HomeHighlights slides={slides} />
       : <PortfolioWorks projects={works} behance={settings?.behance} />}
   </main>
