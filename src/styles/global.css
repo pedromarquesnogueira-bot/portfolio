@@ -12,6 +12,19 @@ html {
   scroll-behavior: auto;
 }
 
+html:has(#project-modal) {
+  scrollbar-gutter: stable;
+}
+
+html:has(#project-modal[open]),
+body:has(#project-modal[open]) {
+  overflow: hidden;
+}
+
+#project-modal {
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
