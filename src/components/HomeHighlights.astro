@@ -180,8 +180,17 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 <style>
   .home-intro,
   .home-slide {
-    min-height: 100svh;
+    min-height: var(--home-panel-height, 100svh);
     margin: 0;
+  }
+
+  @media (max-width: 700px) {
+    @supports (height: 100dvh) {
+      .home-intro,
+      .home-slide {
+        --home-panel-height: 100dvh;
+      }
+    }
   }
 
   .home-slide {
@@ -197,7 +206,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 
   .home-slide img {
     width: 100%;
-    height: 100svh;
+    height: var(--home-panel-height, 100svh);
     object-fit: cover;
   }
 
@@ -281,7 +290,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
   .home-intro {
     position: relative;
     display: grid;
-    min-height: 100svh;
+    min-height: var(--home-panel-height, 100svh);
     place-items: center;
     overflow: clip;
     background: var(--portfolio-paper, #f3f4f5);
