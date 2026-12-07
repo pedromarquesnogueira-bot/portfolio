@@ -1,7 +1,7 @@
 ---
 interface Props {
   lang?: "pt" | "en";
-  slides: { id: string; title: string; url: string }[];
+  slides: { id: string; title: string; url: string; mobileUrl?: string }[];
 }
 
 const { slides, lang } = Astro.props;
@@ -15,14 +15,17 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     <p>{lang === "en" ? "Art Director" : "Diretor de arte"}</p>
   </div>
 </section>
-{slides.map(({ id, title, url }, index) => (
+{slides.map(({ id, title, url, mobileUrl }, index) => (
   <section class="home-slide">
-    <img
-      src={url}
-      alt={title}
-      loading={index === 0 ? "eager" : "lazy"}
-      decoding="async"
-    />
+    <picture>
+      {mobileUrl && <source media="(max-width: 700px)" srcset={mobileUrl} />}
+      <img
+        src={url}
+        alt={title}
+        loading={index === 0 ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </picture>
     <button type="button" data-id={id} aria-label={`${explore}: ${title}`}>
       {explore}
     </button>
@@ -187,8 +190,12 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     background: var(--portfolio-paper);
   }
 
+  .home-slide picture,
   .home-slide img {
     display: block;
+  }
+
+  .home-slide img {
     width: 100%;
     height: 100svh;
     object-fit: cover;
