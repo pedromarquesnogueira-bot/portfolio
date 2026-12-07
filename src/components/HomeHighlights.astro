@@ -81,6 +81,8 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 
     const wheelStops = footer ? [...artPanels, footer] : artPanels;
     const scrollRoot = document.documentElement;
+    const mouseIdle = 420;
+    const touchpadIdle = 200;
     let wheelGesture;
 
     function panelStops() {
@@ -94,16 +96,43 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       return stops;
     }
 
-    function finishWheelGesture(gesture) {
-      const position = scrollY;
-      const destination = gesture.destination ?? gesture.stops.slice(gesture.first, gesture.last + 1)
-        .reduce((nearest, stop) => Math.abs(stop - position) < Math.abs(nearest - position) ? stop : nearest);
+    function releaseWheelGesture() {
       wheelGesture = undefined;
-      if (!document.querySelector('dialog[open]')) {
-        markScrolling();
-        scrollTo({ top: destination, behavior: 'smooth' });
-      }
       scrollRoot.classList.remove('wheel-gesture');
+    }
+
+    function finishWheelGesture(gesture) {
+      const start = scrollY;
+      const destination = gesture.stops.slice(gesture.first, gesture.last + 1)
+        .reduce((nearest, stop) => Math.abs(stop - gesture.target) < Math.abs(nearest - gesture.target) ? stop : nearest,
+          gesture.stops[gesture.origin]);
+      const distance = destination - start;
+      if (!distance || document.querySelector('dialog[open], #menu.open')) {
+        releaseWheelGesture();
+        return;
+      }
+
+      const startTime = performance.now();
+      const duration = 160 + 210 * clamp(Math.abs(distance) / scrollRoot.clientHeight * 2);
+      function settle(now) {
+        if (document.querySelector('dialog[open], #menu.open')) {
+          releaseWheelGesture();
+          return;
+        }
+        const progress = clamp((now - startTime) / duration);
+        const eased = 1 - (1 - progress) ** 3;
+        scrollTo({ top: start + distance * eased, behavior: 'instant' });
+        if (progress < 1) gesture.settleFrame = requestAnimationFrame(settle);
+        else releaseWheelGesture();
+      }
+      markScrolling();
+      gesture.settleFrame = requestAnimationFrame(settle);
+    }
+
+    function isSteppedWheel(mode, magnitude) {
+      // Desktop mice may report whole lines or steps already converted to pixels.
+      return mode !== WheelEvent.DOM_DELTA_PIXEL ||
+        [40, 50, 53, 100, 120].some(step => magnitude >= step && magnitude % step === 0);
     }
 
     addEventListener('wheel', (event) => {
@@ -114,47 +143,32 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       event.preventDefault();
       markScrolling();
 
-      const delta = event.deltaY * (mode === 1 ? 40 : mode === 2 ? scrollRoot.clientHeight : 1);
-      const magnitude = Math.abs(delta);
-      const now = performance.now();
-      const previous = wheelGesture;
-      if (previous?.atLimit && now - previous.hitLimitAt >= 280 &&
-          (Math.sign(delta) !== previous.direction ||
-           magnitude >= Math.max(8, previous.lastMagnitude * 1.5))) {
-        clearTimeout(previous.finishTimer);
-        finishWheelGesture(previous);
-      }
-
       if (!wheelGesture) {
         const stops = panelStops();
         const origin = stops.reduce((nearest, stop, index) =>
           Math.abs(stop - scrollY) < Math.abs(stops[nearest] - scrollY) ? index : nearest, 0);
-        wheelGesture = { stops, first: Math.max(0, origin - 1), last: Math.min(stops.length - 1, origin + 1), target: scrollY };
+        wheelGesture = {
+          stops, origin, first: Math.max(0, origin - 1), last: Math.min(stops.length - 1, origin + 1),
+          target: scrollY, stepped: isSteppedWheel(mode, Math.abs(event.deltaY)),
+        };
         scrollRoot.classList.add('wheel-gesture');
       }
       const gesture = wheelGesture;
-      gesture.lastMagnitude = magnitude;
       clearTimeout(gesture.finishTimer);
-      if (gesture.atLimit) {
-        gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), 115);
-        return;
+      if (gesture.settleFrame !== undefined) {
+        cancelAnimationFrame(gesture.settleFrame);
+        gesture.settleFrame = undefined;
+        gesture.target = scrollY;
       }
 
+      const height = scrollRoot.clientHeight;
+      const delta = event.deltaY * (mode === 1 ? 50 : mode === 2 ? height : 1);
+      const gain = gesture.stepped && mode !== 2 ? Math.max(1, height / 500) : 1;
       const min = gesture.stops[gesture.first];
       const max = gesture.stops[gesture.last];
-      const target = gesture.target + delta;
-      if (target <= min || target >= max) {
-        gesture.atLimit = true;
-        gesture.hitLimitAt = now;
-        gesture.direction = Math.sign(delta);
-        gesture.destination = Math.max(min, Math.min(max, target));
-        scrollTo({ top: gesture.destination, behavior: 'smooth' });
-        gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), 115);
-        return;
-      }
-      gesture.target = target;
-      scrollTo({ top: target, behavior: 'instant' });
-      gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), 200);
+      gesture.target = Math.max(min, Math.min(max, gesture.target + delta * gain));
+      scrollTo({ top: gesture.target, behavior: 'instant' });
+      gesture.finishTimer = setTimeout(() => finishWheelGesture(gesture), gesture.stepped ? mouseIdle : touchpadIdle);
     }, { passive: false });
 
   }
