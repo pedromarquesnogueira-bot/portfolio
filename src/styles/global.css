@@ -25,6 +25,15 @@ body:has(#project-modal[open]) {
   overscroll-behavior: contain;
 }
 
+#project-modal #modal-details :is(h3, p, .modal-tags span, .modal-tools > div) {
+  font-size: 14px;
+  line-height: 18px;
+}
+
+#project-modal #modal-details p {
+  white-space: pre-line;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
