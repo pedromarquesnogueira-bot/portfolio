@@ -34,6 +34,7 @@ import AnalyticsCharts from "@components/cms/AnalyticsCharts";
         <article><h2>CLIQUES POR CONTATO</h2><ul data-contacts></ul></article>
         <article><h2>PÁGINAS MAIS VISTAS</h2><ul data-pages></ul></article>
         <article><h2>DISPOSITIVOS</h2><ul data-devices></ul></article>
+        <article><h2>SISTEMAS OPERACIONAIS</h2><ul data-operating-systems></ul></article>
       </div>
       <p class="updated" data-updated></p>
     </div>
@@ -94,6 +95,7 @@ import AnalyticsCharts from "@components/cms/AnalyticsCharts";
     for (const name of ["channels", "projects", "sources", "campaigns", "contacts", "pages", "devices"]) {
       list(`[data-${name}]`, data[name]);
     }
+    list("[data-operating-systems]", data.operatingSystems ?? []);
     document.querySelector<HTMLElement>("[data-reports]")!.hidden = false;
     document.querySelector<HTMLElement>("[data-updated]")!.textContent = `Atualizado às ${new Date(data.updatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}.`;
     if (notice) notice.hidden = true;
