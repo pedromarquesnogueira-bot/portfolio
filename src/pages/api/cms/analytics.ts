@@ -39,13 +39,27 @@ function dailySeries(current: Metric[], previous: Metric[], start: number) {
 }
 
 const channels: Record<string, string> = {
-  direct: "Direto ou sem origem", organic_search: "Busca orgânica",
-  organic_social: "Redes sociais", referral: "Links de outros sites",
-  paid_search: "Busca paga", paid_social: "Redes sociais pagas", email: "E-mail",
+  direct: "Direto ou sem origem", organicsearch: "Busca orgânica",
+  organicsocial: "Redes sociais", referral: "Links de outros sites",
+  paidsearch: "Busca paga", paidsocial: "Redes sociais pagas", email: "E-mail",
+};
+const deviceTypes: Record<string, string> = {
+  desktop: "Computador", laptop: "Computador", mobile: "Celular", tablet: "Tablet",
 };
 const contacts: Record<string, string> = {
   whatsapp: "WhatsApp", email: "E-mail", linkedin: "LinkedIn", behance: "Behance",
 };
+
+function groupMetrics(rows: Metric[], labels: Record<string, string>) {
+  const totals = new Map<string, number>();
+  for (const { x, y } of rows) {
+    const key = x.toLowerCase().replace(/[_\s-]/g, "");
+    const name = (Object.hasOwn(labels, key) ? labels[key] : x) || "Direto ou sem origem";
+    totals.set(name, (totals.get(name) ?? 0) + Number(y));
+  }
+  return Array.from(totals, ([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+}
 
 export const GET: APIRoute = async ({ request }) => {
   const token = request.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
@@ -121,7 +135,20 @@ export const GET: APIRoute = async ({ request }) => {
       supabase.from("projects").select("id, slug, title"),
     ]);
     const priorIds = new Set(previousSessions.map(session => session.id));
-    const projectNames = new Map((projectCatalog.data ?? []).map(project => [project.slug || project.id, project.title]));
+    const catalog = new Map<string, { key: string; title: string }>();
+    for (const { id, slug, title } of projectCatalog.data ?? []) {
+      const project = { key: slug || id, title };
+      catalog.set(id, project);
+      if (slug) catalog.set(slug, project);
+    }
+    const projectTotals = new Map<string, { name: string; value: number }>();
+    for (const { value, total } of projects) {
+      const project = catalog.get(value);
+      const key = project?.key ?? value;
+      const count = projectTotals.get(key) ?? { name: project?.title ?? value, value: 0 };
+      count.value += Number(total);
+      projectTotals.set(key, count);
+    }
     return response({
       configured: true,
       updatedAt: now.toISOString(),
@@ -136,13 +163,13 @@ export const GET: APIRoute = async ({ request }) => {
       scrollEvents: sum(currentEvents, "scroll_90"),
       visitsDaily: dailySeries(currentViews.sessions, previousViews.sessions, start),
       projectViewsDaily: dailySeries(points(currentEvents, "project_open"), points(previousEvents, "project_open"), start),
-      channels: named(channelStats, channels),
+      channels: groupMetrics(channelStats, channels),
       sources: named(referrers),
       campaigns: named(utmSources, { email: "E-mail", instagram: "Instagram", behance: "Behance", linkedin: "LinkedIn" }),
-      projects: projects.slice(0, 15).map(({ value, total }) => ({ name: projectNames.get(value) ?? value, value: Number(total) })),
+      projects: Array.from(projectTotals.values()).sort((a, b) => b.value - a.value).slice(0, 15),
       contacts: contactStats.map(({ value, total }) => ({ name: contacts[value] ?? value, value: Number(total) })),
       pages: named(pages),
-      devices: named(devices, { desktop: "Computador", mobile: "Celular", tablet: "Tablet" }),
+      devices: groupMetrics(devices, deviceTypes),
     });
   } catch (err) {
     console.error("CMS analytics:", err instanceof Error ? err.message : "falha de comunicação");
