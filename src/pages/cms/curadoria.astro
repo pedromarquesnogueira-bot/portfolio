@@ -6,7 +6,11 @@ import CMSLayout from "@layouts/CMSLayout.astro";
     <h1>Curadoria</h1>
     <p>Escolha seis projetos para a Home e seis adicionais para Trabalhos. A ordem dos campos define a ordem em cada seleção.</p>
     <form hidden>
-      <fieldset><legend>Home</legend><div data-home></div></fieldset>
+      <fieldset>
+        <legend>Home</legend>
+        <p>Adicione uma capa vertical por projeto para telas de celular. Sugerimos 1080 × 1920 px.</p>
+        <div data-home></div>
+      </fieldset>
       <fieldset><legend>Projetos adicionais de Trabalhos</legend><div data-works></div></fieldset>
       <button type="submit">Salvar seleção</button>
     </form>
@@ -15,6 +19,7 @@ import CMSLayout from "@layouts/CMSLayout.astro";
 </CMSLayout>
 <script>
   import { createClient } from "@supabase/supabase-js";
+  import { uploadFile } from "@lib/cloudinary-upload";
   import { isImage, selectPortfolio, type PortfolioSelection } from "../../lib/portfolio-selection";
 
   const db = createClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_ANON_KEY);
@@ -39,6 +44,9 @@ import CMSLayout from "@layouts/CMSLayout.astro";
         .map(m => ({ type: "media", url: m.image_url })),
     }));
     const { selection } = selectPortfolio(projects, settingsResult.data?.portfolio_selection);
+    const mobileCovers = new Map<string, { url?: string; file?: File }>(
+      selection.home.map(slot => [slot.projectId, { url: slot.mobileImageUrl }]),
+    );
     const projectOptions = [new Option("Escolha um projeto", ""), ...projects.map(p => new Option(p.title, p.id))];
     function select(label: string, options: HTMLOptionElement[]) {
       const wrapper = document.createElement("label");
@@ -52,7 +60,35 @@ import CMSLayout from "@layouts/CMSLayout.astro";
 
     const homeInputs = Array.from({ length: 6 }, (_, i) => {
       const project = select(`Projeto ${i + 1}`, projectOptions);
-      const image = select("Imagem em tela cheia", []);
+      const image = select("Capa desktop", []);
+      const mobileLabel = document.createElement("label");
+      mobileLabel.append("Capa mobile");
+      const mobileFile = document.createElement("input");
+      mobileFile.type = "file";
+      mobileFile.accept = "image/jpeg,image/png,image/webp";
+      mobileLabel.append(mobileFile);
+      const removeMobile = document.createElement("button");
+      removeMobile.type = "button";
+      removeMobile.textContent = "Remover capa mobile";
+      const mobileControls = document.createElement("div");
+      mobileControls.className = "curation-mobile-controls";
+      mobileControls.append(mobileLabel, removeMobile);
+      const mobilePreview = document.createElement("img");
+      mobilePreview.className = "curation-mobile-preview";
+      mobilePreview.alt = "Prévia da capa mobile";
+      let objectUrl: string | undefined;
+
+      function updateMobilePreview() {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        const cover = mobileCovers.get(project.input.value);
+        objectUrl = cover?.file ? URL.createObjectURL(cover.file) : undefined;
+        const src = objectUrl ?? cover?.url;
+        if (src) mobilePreview.src = src;
+        else mobilePreview.removeAttribute("src");
+        mobilePreview.hidden = !src;
+        removeMobile.hidden = !src;
+        mobileFile.disabled = !project.input.value;
+      }
       function updateImages(url = "") {
         const item = projects.find(p => p.id === project.input.value);
         const urls = [...new Set([...(item?.media.map(m => m.url) ?? []), item?.image].filter((url): url is string => isImage(url ?? "")))];
@@ -65,13 +101,35 @@ import CMSLayout from "@layouts/CMSLayout.astro";
       row.className = "curation-slot";
       const preview = document.createElement("img");
       preview.alt = "";
-      row.append(project.wrapper, image.wrapper, preview);
+      row.append(project.wrapper, image.wrapper, preview, mobileControls, mobilePreview);
       home.append(row);
       project.input.value = selection.home[i]?.projectId ?? "";
       updateImages(selection.home[i]?.imageUrl);
-      project.input.addEventListener("change", () => updateImages());
+      updateMobilePreview();
+      project.input.addEventListener("change", () => {
+        updateImages();
+        mobileFile.value = "";
+        updateMobilePreview();
+      });
+      mobileFile.addEventListener("change", () => {
+        const file = mobileFile.files?.[0];
+        if (!file) return;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          status.textContent = "Escolha uma imagem JPG, PNG ou WebP.";
+          mobileFile.value = "";
+          return;
+        }
+        mobileCovers.set(project.input.value, { file });
+        status.textContent = "";
+        updateMobilePreview();
+      });
+      removeMobile.addEventListener("click", () => {
+        mobileCovers.delete(project.input.value);
+        mobileFile.value = "";
+        updateMobilePreview();
+      });
       image.input.addEventListener("change", () => { preview.src = image.input.value; preview.hidden = !image.input.value; });
-      return { project: project.input, image: image.input };
+      return { project: project.input, image: image.input, mobileFile, updateMobilePreview };
     });
 
     const worksInputs = Array.from({ length: 6 }, (_, i) => {
@@ -93,14 +151,35 @@ import CMSLayout from "@layouts/CMSLayout.astro";
         status.textContent = "Selecione 12 projetos diferentes.";
         return;
       }
-      const button = form.querySelector<HTMLButtonElement>("button")!;
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+      const fieldsets = form.querySelectorAll<HTMLFieldSetElement>("fieldset");
       button.disabled = true;
+      fieldsets.forEach(fieldset => { fieldset.disabled = true; });
       status.textContent = "Salvando…";
       try {
+        for (const slot of payload.home) {
+          const mobile = mobileCovers.get(slot.projectId);
+          if (!mobile) continue;
+          if (mobile.file) {
+            status.textContent = `Enviando “${mobile.file.name}”…`;
+            mobile.url = await uploadFile(mobile.file);
+            delete mobile.file;
+          }
+          if (mobile.url) slot.mobileImageUrl = mobile.url;
+        }
         const { error } = await db.from("site_settings").update({ portfolio_selection: payload }).eq("id", true).select("id").single();
-        status.textContent = error ? `Erro ao salvar: ${error.message}` : "Seleção salva.";
+        if (error) throw error;
+        status.textContent = "Seleção salva.";
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String((error as { message?: string }).message ?? error);
+        status.textContent = `Erro ao salvar: ${message}`;
       } finally {
         button.disabled = false;
+        fieldsets.forEach(fieldset => { fieldset.disabled = false; });
+        homeInputs.forEach(({ mobileFile, updateMobilePreview }) => {
+          mobileFile.value = "";
+          updateMobilePreview();
+        });
       }
     });
   }
@@ -113,5 +192,12 @@ import CMSLayout from "@layouts/CMSLayout.astro";
   .curation select, .curation button { padding: 9px; border-radius: 5px; }
   .curation-slot { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 120px; gap: 12px; align-items: center; margin-bottom: 12px; }
   .curation-slot img { width: 120px; aspect-ratio: 16/9; object-fit: cover; }
-  @media (max-width: 650px) { .curation-slot { grid-template-columns: 1fr; } }
+  .curation-slot img[hidden] { display: none; }
+  .curation-mobile-controls { grid-column: 1 / 3; min-width: 0; }
+  .curation-mobile-controls input { max-width: 100%; }
+  .curation-slot .curation-mobile-preview { width: 56px; aspect-ratio: 9/16; }
+  @media (max-width: 650px) {
+    .curation-slot { grid-template-columns: 1fr; }
+    .curation-mobile-controls { grid-column: auto; }
+  }
 </style>
