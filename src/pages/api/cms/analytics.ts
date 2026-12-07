@@ -46,15 +46,20 @@ const channels: Record<string, string> = {
 const deviceTypes: Record<string, string> = {
   desktop: "Computador", laptop: "Computador", mobile: "Celular", tablet: "Tablet",
 };
+const operatingSystemNames: Record<string, string> = {
+  macos: "macOS", macosx: "macOS", ios: "iOS", ipados: "iPadOS",
+  android: "Android", windows: "Windows", linux: "Linux", chromeos: "ChromeOS",
+  unknown: "Não identificado",
+};
 const contacts: Record<string, string> = {
   whatsapp: "WhatsApp", email: "E-mail", linkedin: "LinkedIn", behance: "Behance",
 };
 
-function groupMetrics(rows: Metric[], labels: Record<string, string>) {
+function groupMetrics(rows: Metric[], labels: Record<string, string>, emptyLabel = "Direto ou sem origem") {
   const totals = new Map<string, number>();
   for (const { x, y } of rows) {
-    const key = x.toLowerCase().replace(/[_\s-]/g, "");
-    const name = (Object.hasOwn(labels, key) ? labels[key] : x) || "Direto ou sem origem";
+    const key = x?.toLowerCase().replace(/[_\s-]/g, "");
+    const name = (key && Object.hasOwn(labels, key) ? labels[key] : x) || emptyLabel;
     totals.set(name, (totals.get(name) ?? 0) + Number(y));
   }
   return Array.from(totals, ([name, value]) => ({ name, value }))
@@ -120,7 +125,8 @@ export const GET: APIRoute = async ({ request }) => {
 
   try {
     const [active, todayStats, stats, currentViews, previousViews, currentEvents, previousEvents,
-      currentSessions, previousSessions, channelStats, referrers, utmSources, projects, contactStats, pages, devices, projectCatalog] = await Promise.all([
+      currentSessions, previousSessions, channelStats, referrers, utmSources, projects, contactStats, pages, devices,
+      operatingSystems, projectCatalog] = await Promise.all([
       get<{ visitors: number }>("active"),
       get<Stats>("stats", range(today, now.getTime())),
       get<Stats>("stats", current),
@@ -131,7 +137,7 @@ export const GET: APIRoute = async ({ request }) => {
       sessions(current), sessions(previous),
       breakdown("channel"), breakdown("referrer"), breakdown("utmSource"),
       properties("project_open", "project"), properties("contact_click", "channel"),
-      breakdown("path"), breakdown("device"),
+      breakdown("path"), breakdown("device"), breakdown("os"),
       supabase.from("projects").select("id, slug, title"),
     ]);
     const priorIds = new Set(previousSessions.map(session => session.id));
@@ -170,6 +176,7 @@ export const GET: APIRoute = async ({ request }) => {
       contacts: contactStats.map(({ value, total }) => ({ name: contacts[value] ?? value, value: Number(total) })),
       pages: named(pages),
       devices: groupMetrics(devices, deviceTypes),
+      operatingSystems: groupMetrics(operatingSystems, operatingSystemNames, "Não identificado"),
     });
   } catch (err) {
     console.error("CMS analytics:", err instanceof Error ? err.message : "falha de comunicação");
