@@ -12,54 +12,36 @@ const page = pathname + (campaign.size ? `?${campaign}` : "");
 ---
 <meta name="portfolio-analytics" content={umamiWebsiteId} data-page={page} data-script={umamiTrackerUrl} />
 
-<script>
-  type EventData = Record<string, string>;
-  type Tracker = {
-    track: {
-      (modify: (payload: Record<string, unknown>) => Record<string, unknown>): void;
-      (name: string, data: EventData): void;
-    };
-  };
-  type AnalyticsWindow = Window & {
-    umami?: Tracker;
-    preparePortfolioAnalytics?: (type: string, payload: Record<string, unknown>) => Record<string, unknown>;
-  };
-
-  const config = document.querySelector<HTMLMetaElement>('meta[name="portfolio-analytics"]');
-  const browser = navigator as Navigator & { globalPrivacyControl?: boolean };
+<script is:inline>
+{
+  const config = document.querySelector('meta[name="portfolio-analytics"]');
   const production = ["mrkz.com.br", "www.mrkz.com.br"].includes(location.hostname);
-  if (config?.content && config.dataset.script && production && !browser.globalPrivacyControl && browser.doNotTrack !== "1") {
-    const host = window as AnalyticsWindow;
-    const directProject = document.querySelector<HTMLDialogElement>('#project-modal[open][data-project-slug]');
+  if (config?.content && config.dataset.script && production && !navigator.globalPrivacyControl && navigator.doNotTrack !== "1") {
     const initialPage = new URL(config.dataset.page ?? location.pathname, location.origin);
-    if (directProject) initialPage.pathname = location.pathname;
     const pagePath = initialPage.pathname;
-    const page = pagePath + initialPage.search;
     const language = document.documentElement.lang.startsWith("en") ? "en" : "pt";
-    const pending: [string, EventData][] = [];
+    const pending = [];
+    let tracker;
 
-    function record(name: string, data: EventData = {}) {
+    function record(name, data = {}) {
       const eventData = { ...data, language };
-      if (host.umami) host.umami.track(name, eventData);
+      if (tracker) tracker.track(name, eventData);
       else pending.push([name, eventData]);
     }
 
     document.addEventListener("portfolio:project-opened", event => {
-      const { project_slug, project_title, entry } = (event as CustomEvent<EventData>).detail;
-      record("project_open", { project: project_slug, title: project_title, source: entry === "direct" ? "direct" : pagePath });
-    });
-
-    if (directProject?.dataset.projectSlug && directProject.dataset.projectTitle) {
+      const { project_slug, project_title, entry } = event.detail;
+      if (entry === "direct") initialPage.pathname = location.pathname;
       record("project_open", {
-        project: directProject.dataset.projectSlug,
-        title: directProject.dataset.projectTitle,
-        source: "direct",
+        project: project_slug,
+        title: project_title,
+        source: entry === "direct" ? "direct" : pagePath,
       });
-    }
+    });
 
     document.addEventListener("click", event => {
       if (!(event.target instanceof Element)) return;
-      const target = event.target.closest<HTMLElement>("[data-analytics-click], [data-category]");
+      const target = event.target.closest("[data-analytics-click], [data-category]");
       if (!target) return;
       const channel = target.dataset.analyticsClick;
       if (channel === "language") record("language_switch", { to: target.getAttribute("hreflang") ?? "" });
@@ -78,14 +60,14 @@ const page = pathname + (campaign.size ? `?${campaign}` : "");
     }
     addEventListener("scroll", trackScroll, { passive: true });
 
-    host.preparePortfolioAnalytics = (_type, payload) => {
+    window.preparePortfolioAnalytics = (_type, payload) => {
       let referrer = "";
       if (typeof payload.referrer === "string" && payload.referrer) {
         try {
           referrer = new URL(payload.referrer, location.origin).origin;
         } catch {}
       }
-      return { ...payload, url: page, referrer };
+      return { ...payload, url: initialPage.pathname + initialPage.search, referrer };
     };
 
     const script = document.createElement("script");
@@ -98,9 +80,20 @@ const page = pathname + (campaign.size ? `?${campaign}` : "");
     script.dataset.doNotTrack = "true";
     script.dataset.beforeSend = "preparePortfolioAnalytics";
     script.addEventListener("load", () => {
-      host.umami?.track(payload => ({ ...payload, url: page }));
-      for (const [name, data] of pending.splice(0)) host.umami?.track(name, data);
+      const start = () => {
+        const loaded = window.umami;
+        if (!loaded) return;
+        tracker = loaded;
+        tracker.track(payload => ({ ...payload, url: initialPage.pathname + initialPage.search }));
+        for (const [name, data] of pending.splice(0)) tracker.track(name, data);
+      };
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start, { once: true });
+      } else {
+        start();
+      }
     }, { once: true });
     document.head.append(script);
   }
+}
 </script>
