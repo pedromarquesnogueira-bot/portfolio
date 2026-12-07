@@ -9,6 +9,10 @@ interface Props {
 }
 
 const { title = "Pedro Marques", analytics = false, lang = "pt-BR" } = Astro.props;
+const openGraph = Astro.url.pathname === "/" && !Astro.url.searchParams.has("projeto");
+const portfolioUrl = "https://www.mrkz.com.br/";
+const shareImageUrl = new URL("/images/mrkz-linkedin.png", portfolioUrl).href;
+const shareDescription = "Uma seleção de projetos de direção de arte de Pedro Marques, com campanhas, design editorial e comunicação visual para marcas e eventos.";
 ---
 
 <!DOCTYPE html>
@@ -18,6 +22,19 @@ const { title = "Pedro Marques", analytics = false, lang = "pt-BR" } = Astro.pro
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/images/favicon.png" />
     <title>{title}</title>
+    {openGraph && (
+      <>
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={portfolioUrl} />
+        <meta property="og:title" content="Pedro Marques | Diretor de Arte" />
+        <meta property="og:description" content={shareDescription} />
+        <meta property="og:image" content={shareImageUrl} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="PEDRO.MRKZ — Diretor de arte" />
+      </>
+    )}
     {analytics && <PortfolioAnalytics />}
   </head>
 
