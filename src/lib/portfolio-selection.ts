@@ -1,4 +1,4 @@
-export type HomeSlot = { projectId: string; imageUrl: string };
+export type HomeSlot = { projectId: string; imageUrl: string; mobileImageUrl?: string };
 export type PortfolioSelection = { home: HomeSlot[]; works: string[] };
 type Project = {
   id: string;
@@ -23,7 +23,7 @@ export const isImage = (url: string) => Boolean(url) && !/\/video\/upload\/|\.(m
 export function selectPortfolio<T extends Project>(projects: T[], saved?: PortfolioSelection | null) {
   const findByTitle = (title: string) => projects.find(p => normalize(p.originalTitle ?? p.title).includes(normalize(title)));
   const findById = (id: string) => projects.find(p => p.id === id);
-  const defaultHome = defaults.flatMap(([title, position]) => {
+  const defaultHome: HomeSlot[] = defaults.flatMap(([title, position]) => {
     const project = findByTitle(title);
     if (!project) return [];
     const imageUrl = project.media.filter(item => item.type === "media" && isImage(item.url)).at(position)?.url ?? "";
@@ -47,7 +47,10 @@ export function selectPortfolio<T extends Project>(projects: T[], saved?: Portfo
       ?? images[0]?.url ?? (isImage(project.image ?? "") ? project.image : undefined);
     if (!url) return [];
     used.add(project.id);
-    return [{ id: project.id, title: project.title, url }];
+    const mobileImageUrl = slot.mobileImageUrl;
+    const mobileUrl = typeof mobileImageUrl === "string" && /^https:\/\//i.test(mobileImageUrl) && isImage(mobileImageUrl)
+      ? mobileImageUrl : undefined;
+    return [{ id: project.id, title: project.title, url, mobileUrl }];
   });
 
   const home = slides.map(slide => findById(slide.id)!);
@@ -63,7 +66,10 @@ export function selectPortfolio<T extends Project>(projects: T[], saved?: Portfo
   }
 
   return { slides, works, selection: {
-    home: slides.map(slide => ({ projectId: slide.id, imageUrl: slide.url })),
+    home: slides.map(slide => ({
+      projectId: slide.id, imageUrl: slide.url,
+      ...(slide.mobileUrl ? { mobileImageUrl: slide.mobileUrl } : {}),
+    })),
     works: extras.map(project => project.id),
   } };
 }
