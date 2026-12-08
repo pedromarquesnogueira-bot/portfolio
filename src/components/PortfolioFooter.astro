@@ -157,8 +157,23 @@ const links = [
       min-height: auto;
     }
 
+    main.highlight-home + #contato.portfolio-footer {
+      min-height: 100svh;
+      scroll-margin-top: 0;
+    }
+
+    @supports (height: 100dvh) {
+      main.highlight-home + #contato.portfolio-footer {
+        min-height: 100dvh;
+      }
+    }
+
     #contato.portfolio-footer .portfolio-footer-inner {
       grid-template-rows: auto auto auto;
+    }
+
+    main.highlight-home + #contato.portfolio-footer .portfolio-footer-inner {
+      grid-template-rows: auto 1fr auto;
     }
 
     #contato.portfolio-footer .portfolio-footer-content {
