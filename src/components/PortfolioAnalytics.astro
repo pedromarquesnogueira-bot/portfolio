@@ -16,7 +16,7 @@ const page = pathname + (campaign.size ? `?${campaign}` : "");
 {
   const config = document.querySelector('meta[name="portfolio-analytics"]');
   const production = ["mrkz.com.br", "www.mrkz.com.br"].includes(location.hostname);
-  if (config?.content && config.dataset.script && production && !navigator.globalPrivacyControl && navigator.doNotTrack !== "1") {
+  if (config?.content && config.dataset.script && production && !navigator.globalPrivacyControl) {
     const initialPage = new URL(config.dataset.page ?? location.pathname, location.origin);
     const pagePath = initialPage.pathname;
     const language = document.documentElement.lang.startsWith("en") ? "en" : "pt";
@@ -77,7 +77,6 @@ const page = pathname + (campaign.size ? `?${campaign}` : "");
     script.dataset.domains = "mrkz.com.br,www.mrkz.com.br";
     script.dataset.autoPageview = "false";
     script.dataset.performance = "true";
-    script.dataset.doNotTrack = "true";
     script.dataset.beforeSend = "preparePortfolioAnalytics";
     script.addEventListener("load", () => {
       const start = () => {
