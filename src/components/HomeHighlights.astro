@@ -86,6 +86,7 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
     const scrollRoot = document.documentElement;
     const mouseIdle = 420;
     const touchpadIdle = 200;
+    const touchpadReleaseIdle = 500;
     let wheelGesture;
 
     function panelStops() {
@@ -99,9 +100,27 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       return stops;
     }
 
-    function releaseWheelGesture() {
+    function releaseWheelGesture(gesture) {
+      if (wheelGesture !== gesture) return;
+      clearTimeout(gesture.finishTimer);
+      clearTimeout(gesture.releaseTimer);
       wheelGesture = undefined;
       scrollRoot.classList.remove('wheel-gesture');
+    }
+
+    function completeWheelGesture(gesture, destination) {
+      gesture.settleFrame = undefined;
+      gesture.target = destination;
+      if (gesture.stepped) {
+        releaseWheelGesture(gesture);
+        return;
+      }
+
+      // Keep the original panel limit through the trackpad's momentum tail,
+      // even when the visual snap has already finished.
+      const quiet = performance.now() - gesture.lastWheelAt;
+      gesture.releaseTimer = setTimeout(() => releaseWheelGesture(gesture),
+        Math.max(0, touchpadReleaseIdle - quiet));
     }
 
     function finishWheelGesture(gesture) {
@@ -110,8 +129,12 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
         .reduce((nearest, stop) => Math.abs(stop - gesture.target) < Math.abs(nearest - gesture.target) ? stop : nearest,
           gesture.stops[gesture.origin]);
       const distance = destination - start;
-      if (!distance || document.querySelector('dialog[open], #menu.open')) {
-        releaseWheelGesture();
+      if (document.querySelector('dialog[open], #menu.open')) {
+        releaseWheelGesture(gesture);
+        return;
+      }
+      if (!distance) {
+        completeWheelGesture(gesture, destination);
         return;
       }
 
@@ -119,14 +142,14 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       const duration = 160 + 210 * clamp(Math.abs(distance) / scrollRoot.clientHeight * 2);
       function settle(now) {
         if (document.querySelector('dialog[open], #menu.open')) {
-          releaseWheelGesture();
+          releaseWheelGesture(gesture);
           return;
         }
         const progress = clamp((now - startTime) / duration);
         const eased = 1 - (1 - progress) ** 3;
         scrollTo({ top: start + distance * eased, behavior: 'instant' });
         if (progress < 1) gesture.settleFrame = requestAnimationFrame(settle);
-        else releaseWheelGesture();
+        else completeWheelGesture(gesture, destination);
       }
       markScrolling();
       gesture.settleFrame = requestAnimationFrame(settle);
@@ -158,6 +181,10 @@ const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
       }
       const gesture = wheelGesture;
       clearTimeout(gesture.finishTimer);
+      clearTimeout(gesture.releaseTimer);
+      gesture.lastWheelAt = performance.now();
+      // Fractional pixel deltas can reveal a trackpad after a round first delta.
+      if (mode === WheelEvent.DOM_DELTA_PIXEL && !Number.isInteger(event.deltaY)) gesture.stepped = false;
       if (gesture.settleFrame !== undefined) {
         cancelAnimationFrame(gesture.settleFrame);
         gesture.settleFrame = undefined;
