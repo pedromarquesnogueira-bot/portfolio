@@ -15,10 +15,10 @@ const explore = en ? "Explore the project" : "Explore o projeto";
     {en ? "Selected work" : "Trabalhos selecionados"}
   </PortfolioSectionHeading>
   <div class="work-grid">
-    {projects.map(project => (
+    {projects.map((project, index) => (
       <article>
         {project.image && <button class="work-cover" type="button" data-id={project.id} aria-label={`${explore}: ${project.title}`}>
-          <img src={project.image} alt="" loading="lazy" decoding="async" />
+          <img src={project.image} alt="" loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : "auto"} decoding="async" />
         </button>}
         <h2>{project.title}</h2>
         {project.client && <strong>{project.client}</strong>}

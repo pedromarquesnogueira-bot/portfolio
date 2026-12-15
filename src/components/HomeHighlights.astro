@@ -8,10 +8,10 @@ const { slides, lang } = Astro.props;
 const explore = lang === "en" ? "Explore the project" : "Explore o projeto";
 ---
 
-<section class="home-intro">
+<section class="home-intro" aria-labelledby="home-intro-heading">
   <img class="home-intro-image" src="/images/home-header.jpg" alt="" width="1920" height="1365" fetchpriority="high" />
   <div class="home-intro-title">
-    <h1>PEDRO.<strong>MRKZ</strong></h1>
+    <h1 id="home-intro-heading" aria-label="Pedro Marques, MRKZ">PEDRO.<strong>MRKZ</strong></h1>
     <p>{lang === "en" ? "Art Director" : "Diretor de arte"}</p>
   </div>
 </section>

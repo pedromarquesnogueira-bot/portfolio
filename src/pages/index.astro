@@ -25,7 +25,7 @@ const showHighlights = !showArchive && Astro.url.pathname === "/" && !Astro.url.
 const { slides, works } = selectPortfolio(projectData, settings?.portfolio_selection);
 
 ---
-<BaseLayout title={showArchive ? "Galeria de projetos · Pedro Marques" : settings?.seo_title_pt || "Pedro Marques · Portfólio"} analytics>
+<BaseLayout title={showArchive ? "Galeria de projetos · Pedro Marques" : settings?.seo_title_pt || "Pedro Marques · Portfólio"} analytics seoSettings={settings}>
   <PortfolioMenu />
   <main id="home" class:list={{ "highlight-home": showHighlights }}>
     {showArchive
@@ -35,7 +35,7 @@ const { slides, works } = selectPortfolio(projectData, settings?.portfolio_selec
       : <PortfolioWorks projects={works} behance={settings?.behance} />}
   </main>
   <PortfolioFooter settings={settings} />
-  <dialog id="project-modal"><div class="modal-shell"><header><h2 id="modal-title"></h2><button id="close-modal" aria-label="Fechar"><CloseIcon width={18} height={18} aria-hidden="true" /></button></header><div id="modal-gallery"></div><section id="modal-details"></section></div></dialog>
+  <dialog id="project-modal" aria-labelledby="modal-title"><div class="modal-shell"><header><h2 id="modal-title"></h2><button id="close-modal" aria-label="Fechar"><CloseIcon width={18} height={18} aria-hidden="true" /></button></header><div id="modal-gallery"></div><section id="modal-details"></section></div></dialog>
 </BaseLayout>
 <script define:vars={{ projectData }}>
   const projects = projectData;
